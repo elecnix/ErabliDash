@@ -1,8 +1,45 @@
-node_modules
+# Dependencies
+node_modules/
+bower_components/
+
+# Environment & Configuration
+.env
+config.json
+config.json.bk
+config20*.json
+
+# Data & Logs
+data/
+Datacer/
+log/
+pid/
+*.log
+
+# Database
 dashboard.sqlite3
 dashboard.sqlite3-journal
-data
-config.json
-log
-pid
-bower_components
+*.db
+*.sqlite
+*.sqlite3
+
+# Backup & Temporary Files
+*.bk
+*.tmp
+*.swp
+*~
+
+# Archives
+*.tar
+*.tar.gz
+*.zip
+
+# OS & IDE
+.DS_Store
+.vscode/
+.idea/
+*.iml
+
+# Build & Distribution
+dist/
+build/
+*.tgz

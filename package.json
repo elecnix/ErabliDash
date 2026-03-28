@@ -1,19 +1,33 @@
 {
-  "name": "ErabliDash",
-  "version": "0.0.1",
-  "private": true,
-  "scripts": {
-    "start": "node app.js"
-  },
-  "dependencies": {
-    "express": "^3.4.0",
-    "influx": "^5.0.0-alpha.4",
-    "promise": "^6.1.0",
-    "sqlite3": ">= 3.0",
-    "underscore": ">= 1.8.3",
-    "websocket": ""
-  },
-  "engines": {
-    "node": ">= 0.10.25"
-  }
+    "name": "erablidash",
+    "version": "1.0.1",
+    "private": true,
+    "scripts": {
+        "start": "node app.js"
+    },
+    "dependencies": {
+        "cors": "^2.8.5",
+        "dotenv": "^16.4.7",
+        "express": "^4.21.1",
+        "influx": "^5.9.3",
+        "json-schema": "^0.4.0",
+        "mime": "1.4.1",
+        "node-fetch": "^3.3.2",
+        "particle-api-js": "^10.6.0",
+        "promise": "^8.3.0",
+        "underscore": "^1.13.6",
+        "websocket": "^1.0.34"
+    },
+    "engines": {
+        "node": ">=22.11.0"
+    },
+    "devDependencies": {
+        "eslint": "^9.39.2",
+        "@eslint/js": "^9.28.0",
+        "eslint-plugin-n": "^17.18.0",
+        "eslint-plugin-promise": "^7.2.1"
+    },
+    "overrides": {
+        "minimatch": ">=10.2.1"
+    }
 }

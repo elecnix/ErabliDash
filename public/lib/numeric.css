@@ -1,0 +1,125 @@
+body {
+    background-color: #eeeeee;
+    /*      background-image:url("/images/background.png");
+*/
+}
+
+background-image {
+    opacity: 1;
+    filter: alpha(opacity=25);
+    /* For IE8 and earlier */
+}
+
+table {
+    border-style: none;
+    margin-top: 10px;
+}
+
+th,
+td {
+    border: 1px solid #c6c6c6;
+    padding: 0.2em;
+}
+
+td.warning {
+    background-color: rgb(244, 232, 9);
+    border: 1px solid black;
+}
+
+td.alarm {
+    background-color: red;
+    border: 2px solid black;
+}
+
+.pumpcode,
+.tankname,
+.vacuumcode,
+th.darker,
+td.darker {
+    background-color: rgb(201, 201, 201);
+}
+
+header {
+    background-color: rgb(12, 1, 82);
+    color: white;
+}
+
+th.tablename {
+    background-color: rgb(12, 1, 82);
+    font-size: large;
+    color: #faf5f5;
+}
+
+td.lighter,
+tr.lighter {
+    background-color: #e0e0e0;
+}
+
+.tank {
+    border-bottom: solid #ffffff;
+}
+
+.emptyCell {
+    color: rgb(230, 230, 230);
+    border: none;
+}
+
+.V_position,
+.pumpstate,
+.tankoutput,
+.tankdrain {
+    text-align: center;
+}
+
+.tankcontents,
+.tankpercent,
+.rawvalue,
+.tankcapacity,
+.pumpduty,
+.pumprate,
+.pumpvolume,
+.RStot {
+    text-align: right;
+}
+
+.tankcontents,
+.tankpercent,
+.tankoutput,
+.tankdrain,
+.pumpduty,
+.pumprate,
+.vacuumvalue,
+.vacuumtemp,
+.pumpvolume {
+    background-color: #e0e0e0;
+}
+
+#PVx,
+#vacuums,
+#temperatures,
+#tanks,
+#valveOther,
+#valves {
+    float: left;
+    padding-right: 2em;
+}
+
+/* Valve selector modal positioning */
+#valveSelect .w3-modal-content {
+    margin-top: 80px !important;
+}
+
+/* The Close Button */
+.close {
+    color: #aaaaaa;
+    float: right;
+    font-size: 28px;
+    font-weight: bold;
+}
+
+.close:hover,
+.close:focus {
+    color: #000;
+    text-decoration: none;
+    cursor: pointer;
+}

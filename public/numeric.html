@@ -1,625 +1,1544 @@
-<!DOCTYPE HTML>
-<html>
-
-<head>
-  <meta charset="UTF-8">
-  <title>ErabliDash (numeric)</title>
-  <script src="/bower_components/jquery/dist/jquery.min.js">
-  </script>
-  <script src="/bower_components/peity/jquery.peity.min.js">
-  </script>
-  <script language="javascript" type="text/javascript">
-    function wsUri(path) {
-      var l = window.location;
-      return ((l.protocol === "https:") ? "wss://" : "ws://") + l.hostname + (((l.port != 80) && (l.port != 443)) ? ":" + l.port : "") + l.pathname + path;
-    }
-    var jsonElement;
-    var websocket;
-
-    var tankDefs = [{
-      // Note: Capacity in Liters
-      code: "RS1",
-      capacity: 1,
-    }, {
-      code: "RS2",
-      capacity: 1
-    }, {
-      code: "RS3",
-      capacity: 1
-    }, {
-      code: "RS4",
-      capacity: 1
-    }, {
-      code: "RS5",
-      capacity: 1
-    }, {
-      code: "RS6",
-      capacity: 1
-    }, {
-      code: "RF2",
-      capacity: 1
-    }, {
-      code: "RF1",
-      capacity: 1
-    }, {
-      code: "RC1",
-      capacity: 1
-    }, {
-      code: "RC2",
-      capacity: 1
-    }, {
-      code: "RHC",
-      capacity: 1
-    }];
-
-    var devices = [];
-    var valves = [];
-    var pumps = [];
-    var vacuums = [];
-
-    function liters2gallons(liters) {
-      return Math.ceil(liters / 4.54609188);
-    }
-
-    function onLoad() {
-      openSocket();
-      setInterval(displayDevices, 10000);
-    }
-
-    function displayTanks() {
-      tankDefs.forEach(function(tank) {
-        var tankElementId = 'tank_' + tank.code;
-        var tankElement = document.getElementById(tankElementId);
-
-        var contentsElementId = tankElementId + '_contents';
-        var contentsElement;
-
-        var percentElementId = tankElementId + '_percent';
-        var percentElement;
-
-        var rawValueElementId = tankElementId + '_rawvalue';
-        var rawValueElement;
-
-        var capacityElementId = tankElementId + '_capacity';
-        var capacityElement;
-
-        var outputElementId = tankElementId + '_output';
-        var outputElement;
-
-        var drainElementId = tankElementId + '_drain';
-        var drainElement;
-
-        if (tankElement == null) {
-          tankElement = document.createElement("tr");
-          tankElement.setAttribute('id', tankElementId);
-          tankElement.setAttribute('class', "tank");
-
-          // Add tank name
-          var nameElement = document.createElement("td");
-          nameElement.setAttribute('class', 'tankname');
-          nameElement.innerHTML = tank.code;
-          nameElement.style.backgroundColor = "#d0d0d0"; // gris
-          tankElement.appendChild(nameElement);
-
-          // Add measured contents (gallons)
-          contentsElement = document.createElement('td');
-          contentsElement.setAttribute('id', contentsElementId);
-          contentsElement.setAttribute('class', 'tankcontents');
-          contentsElement.style.backgroundColor = "#d0d0d0"; // gris
-          tankElement.appendChild(contentsElement);
-
-          // Add measured contents (percent)
-          percentElement = document.createElement('td');
-          percentElement.setAttribute('id', percentElementId);
-          percentElement.setAttribute('class', 'tankpercent');
-          percentElement.style.backgroundColor = "#d0d0d0"; // gris
-          tankElement.appendChild(percentElement);
-
-          // Add output valve status
-          outputElement = document.createElement('td');
-          outputElement.setAttribute('id', outputElementId);
-          outputElement.setAttribute('class', 'tankoutput');
-          outputElement.style.backgroundColor = "#d0d0d0"; // gris
-          tankElement.appendChild(outputElement);
-
-          // Add drain valve status
-          drainElement = document.createElement('td');
-          drainElement.setAttribute('id', drainElementId);
-          drainElement.setAttribute('class', 'tankdrain');
-          drainElement.style.backgroundColor = "#d0d0d0"; // gris
-          tankElement.appendChild(drainElement);
-
-          // Add raw value (millimeters)
-          rawValueElement = document.createElement('td');
-          rawValueElement.setAttribute('id', rawValueElementId);
-          rawValueElement.setAttribute('class', 'rawvalue');
-          tankElement.appendChild(rawValueElement);
-
-          // Add capacity (gallons)
-          capacityElement = document.createElement('td');
-          capacityElement.setAttribute('id', capacityElementId);
-          capacityElement.setAttribute('class', 'tankcapacity');
-          tankElement.appendChild(capacityElement);
-
-          document.getElementById('tanklist').appendChild(tankElement);
-        } else {
-          capacityElement = document.getElementById(capacityElementId);
-          rawValueElement = document.getElementById(rawValueElementId);
-          percentElement = document.getElementById(percentElementId);
-          contentsElement = document.getElementById(contentsElementId);
-          outputElement = document.getElementById(outputElementId);
-          drainElement = document.getElementById(drainElementId);
-        }
-        // Display the data
-        var tankPercent = (tank.contents / tank.capacity * 100).toFixed(0);
-        tankElement.setAttribute('data-percent', tankPercent);
-        capacityElement.innerHTML = liters2gallons(tank.capacity);
-        rawValueElement.innerHTML = tank.rawValue;
-        percentElement.innerHTML = tankPercent + " % ";
-        contentsElement.innerHTML = liters2gallons(tank.contents);
-        if (tank.rawValue < 5){
-          contentsElement.innerHTML = "----";
-        }
-
-        // Create the pie chart 
-        var gaugeElement = document.createElement('span');
-        gaugeElement.innerHTML = tankPercent + '/100';
-        gaugeElement.setAttribute('class', 'tankgauge');
-        gaugeElement.setAttribute('data-peity', '{ "fill": ["black", "#eeeeee"], "innerRadius": 0, "radius": 8 }');
-        percentElement.appendChild(gaugeElement);
-
-        // Copy the output valve state fron the valve table
-        if (!(tank.output == "none" || tank.output == undefined)){
-          var outValveElemId = "valve_" + tank.output + "_position";
-          var outValvePosElem = document.getElementById(outValveElemId);
-          var outValvePos = outValvePosElem.innerHTML;
-          if (!(typeof(outValvePos) == null)){
-            outputElement.innerHTML = outValvePos;
-            setIndicatorColor(outputElement, outValvePos);
-          }
-        }
- 
-        // Copy the drain valve state from the valve table
-        if (!(tank.drain == "none" || tank.drain == undefined)){
-          var drainValveElemId = "valve_" + tank.drain + "_position";
-          var drainValvePosElem = document.getElementById(drainValveElemId);
-          var drainValvePos = drainValvePosElem.innerHTML;
-          if (!(typeof(drainValvePos) == null)){
-            drainElement.innerHTML = drainValvePos;
-            setIndicatorColor(drainElement, drainValvePos);
-          }
-        }
-      });
-      $(".tankgauge").peity("pie", {
-        "fill": function(value, index, values) {
-          if (index > 0)
-            return "#eeeeee";
-          if (values[0] > 90)
-            return "red";
-          if (values[0] > 75)
-            return "orange";
-          return "green";
-        }
-      });
-    }
-
-    function displayDevices() {
-      devices.forEach(function(device) {
-        var lastUpdatedAtElemId = 'device_' + device.name + '_lastUpdatedAt';
-        var generationElemId = 'device_' + device.name + '_generationId';
-        var serialElemId = 'device_' + device.name + '_serial';
-        var lastUpdatedAtElem;
-        var deviceElemId = 'device_' + device.name;
-        if (document.getElementById(deviceElemId) == null) {
-          var deviceElem = document.createElement("tr");
-          deviceElem.setAttribute('id', deviceElemId);
-          document.getElementById('devicelist').appendChild(deviceElem);
-
-          var nameElement = document.createElement("td");
-          nameElement.innerHTML = device.name;
-          deviceElem.appendChild(nameElement);
-
-          lastUpdatedAtElem = document.createElement('td');
-          lastUpdatedAtElem.setAttribute('id', lastUpdatedAtElemId);
-          deviceElem.appendChild(lastUpdatedAtElem);
-
-          generationElem = document.createElement('td');
-          generationElem.setAttribute('id', generationElemId);
-          deviceElem.appendChild(generationElem);
-
-          serialElem = document.createElement('td');
-          serialElem.setAttribute('id', serialElemId);
-          deviceElem.appendChild(serialElem);
-        } else {
-          lastUpdatedAtElem = document.getElementById(lastUpdatedAtElemId);
-          generationElem = document.getElementById(generationElemId);
-          serialElem = document.getElementById(serialElemId);
-        }
-        var ageInMinutes = Math.floor(getMinutesAgo(new Date(device.lastUpdatedAt)));
-        var ageDisplay = '';
-        if (ageInMinutes == 0) {
-          ageDisplay = 'now';
-        } else if (ageInMinutes > 0) {
-          ageDisplay = ageInMinutes + ' min.';
-        }
-        if (ageInMinutes > 9){
-          lastUpdatedAtElem.style.color = "#ff0000";
-        } else {
-          lastUpdatedAtElem.style.color = "#000000";          
-        }
-        lastUpdatedAtElem.innerHTML = ageDisplay;
-        generationElem.innerHTML = device.generationId;
-        serialElem.innerHTML = device.lastEventSerial;
-      });
-    }
-
-    function getMinutesAgo(date) {
-      return(Math.abs((Date.now() - new Date(date).getTime()) / 1000 / 60));
-    }
-
-    function displayValves() {
-      valves.forEach(function(valve) {
-        var positionElem;
-        var positionElemId = 'valve_' + valve.code + '_position';
-        var valveElemId = 'valve_' + valve.code;
-        if (document.getElementById(valveElemId) == null) {
-          var valveElem = document.createElement("tr");
-          valveElem.setAttribute('id', valveElemId);
-          document.getElementById('valvelist').appendChild(valveElem);
-
-          var codeElement = document.createElement("td");
-          codeElement.innerHTML = valve.code;
-          valveElem.appendChild(codeElement);
-
-          positionElem = document.createElement('td');
-          positionElem.setAttribute('id', positionElemId);
-          valveElem.appendChild(positionElem);
-        } else {
-          positionElem = document.getElementById(positionElemId);
-        }
-        positionElem.innerHTML = valve.position;
-        setIndicatorColor(positionElem, valve.position);
-      });
-    }
-
-    function displayPumps() {
-      var totalRate = 0;
-      var gph = 0;
-      var pumpDuty = 0;
-      pumps.forEach(function(pump) {
-        var stateElem;
-        var stateElemId = 'pump_' + pump.code + '_state';
-        var dutyElem;
-        var dutyElemId = 'pump_' + pump.code + '_duty';
-        var rateElem;
-        var rateElemId = 'pump_' + pump.code + '_rate';
-        var pumpElemId = 'pump_' + pump.code;
-        if (document.getElementById(pumpElemId) == null) {
-          var pumpElem = document.createElement("tr");
-          pumpElem.setAttribute('id', pumpElemId);
-          var totalRow = document.getElementById('pumptotalrow');
-          totalRow.parentElement.insertBefore(pumpElem, totalRow);
-
-          var codeElement = document.createElement("td");
-          codeElement.innerHTML = pump.code;
-          pumpElem.appendChild(codeElement);
-
-          stateElem = document.createElement('td');
-          stateElem.setAttribute('id', stateElemId);
-          pumpElem.appendChild(stateElem);
-
-          dutyElem = document.createElement('td');
-          dutyElem.setAttribute('id', dutyElemId);
-          dutyElem.setAttribute('class', 'pumpduty');
-          pumpElem.appendChild(dutyElem);
-
-          rateElem = document.createElement('td');
-          rateElem.setAttribute('id', rateElemId);
-          rateElem.setAttribute('class', 'pumprate');
-          pumpElem.appendChild(rateElem);
-        } else {
-          stateElem = document.getElementById(stateElemId);
-          dutyElem = document.getElementById(dutyElemId);
-          rateElem = document.getElementById(rateElemId);
-        }
-        stateElem.innerHTML = pump.state ? 'ON' : 'OFF';
-        setIndicatorColor(stateElem, pump.state);
-        var rate = (pump.duty * pump.capacity_gph);
-        if (pump.code == "P1" || pump.code == "P2" || pump.code == "P3"){
-          totalRate += rate;
-          pumpDuty = (pump.duty * 100).toFixed(1);
-          dutyElem.innerHTML = parseFloat(pumpDuty) || "";
-          rateElem.innerHTML = parseInt(rate) || "";
-        }
-      });
-      document.getElementById('pumptotalrate').innerHTML = parseInt(totalRate) || 0;
-    }
-
-    function displayVacuum() {
-      vacuums.forEach(function(vacuum) {
-        var vacuumValue = 0;
-        var valueElem;
-        var valueElemId = 'vacuum_' + vacuum.code + '_value';
-        var vacuumElemId = 'vacuum_' + vacuum.code;
-        if (document.getElementById(vacuumElemId) == null) {
-          var vacuumElem = document.createElement("tr");
-          vacuumElem.setAttribute('id', vacuumElemId);
-          document.getElementById('vacuumlist').appendChild(vacuumElem);
-
-          var codeElement = document.createElement("td");
-          codeElement.innerHTML = vacuum.code;
-          vacuumElem.appendChild(codeElement);
-
-          valueElem = document.createElement('td');
-          valueElem.setAttribute('id', valueElemId);
-          vacuumElem.appendChild(valueElem);
-        } else {
-          valueElem = document.getElementById(valueElemId);
-        }
-        vacuumValue = (vacuum.rawValue + vacuum.offset) / 100;
-        valueElem.innerHTML = vacuumValue.toFixed(1);
-        valueElem.style.textAlign = "right";
-      });
-    }
-
-    function displayTemperatures() {
-      devices.forEach(function(device) {
-        var ambientTempElemId = 'device_' + device.name + '_ambientTemp';
-        var enclosureTempElemId = 'device_' + device.name + '_enclosureTemp';
-        var sensorUS100TempElemId = 'device_' + device.name + '_sensorTemp';
-        var lastUpdatedAtElem;
-        var deviceElemId = 'device_' + device.name;
-        if (document.getElementById(deviceElemId) == null) {
-          var deviceElem = document.createElement("tr");
-          deviceElem.setAttribute('id', deviceElemId);
-          document.getElementById('temperaturelist').appendChild(deviceElem);
-
-          var nameElement = document.createElement("td");
-          nameElement.innerHTML = device.name;
-          deviceElem.appendChild(nameElement);
-
-          ambientTempElem = document.createElement('td');
-          ambientTempElem.setAttribute('id', ambientTempElemId);
-          deviceElem.appendChild(ambientTempElem);
-
-          enclosureTempElem = document.createElement('td');
-          enclosureTempElem.setAttribute('id', enclosureTempElemId);
-          deviceElem.appendChild(enclosureTempElem);
-
-          sensorUS100TempElem = document.createElement('td');
-          sensorUS100TempElem.setAttribute('id', sensorUS100TempElemId);
-          deviceElem.appendChild(sensorUS100TempElem);
-        } else {
-          ambientTempElem = document.getElementById(ambientTempElemId);
-          enclosureTempElem = document.getElementById(enclosureTempElemId);
-          sensorUS100TempElem = document.getElementById(sensorUS100TempElemId);
-        }
-
-        ambientTempElem.innerHTML = device.ambientTempElemId;
-        enclosureTempElem.innerHTML = device.enclosureTempElemId;
-        sensorUS100TempElem.innerHTML = device.sensorTemp;
-      });
-    }
-
-    function setIndicatorColor(IndicatorElem, IndicatorValue){
-      if ((IndicatorValue == "Ouvert") || (IndicatorValue == "Ouverte")) {
-          IndicatorElem.style.backgroundColor = "#00ff00"; // Vert
-        } else if (IndicatorValue == "Fermé"){
-          IndicatorElem.style.backgroundColor = "#ff3f3f"; // Rouge
-        } else if (IndicatorValue == "Partiel"){
-          IndicatorElem.style.backgroundColor = "#ffff00"; // Jaune
-        } else if (IndicatorValue == "Erreur"){
-          IndicatorElem.style.backgroundColor = "#bfbfff"; // Bleu
-        } else if (IndicatorValue == "OFF" || IndicatorValue == 0){
-          IndicatorElem.style.backgroundColor = "#ff3f3f"; // Rouge
-        } else if (IndicatorValue == "ON" || IndicatorValue == 1){
-          IndicatorElem.style.backgroundColor = "#00ff00"; // Vert
-      } 
-    }
-
-    function openSocket() {
-      websocket = new WebSocket(wsUri(""), "dashboard-stream");
-      websocket.onopen = function(evt) {
-        console.log('Socket opened.');
-      };
-      websocket.onclose = function(evt) {
-        console.log('Socket closed.');
-        setTimeout(function() {
-          openSocket();
-        }, 5000);
-      };
-      websocket.onmessage = function(msg) {
-        var data = JSON.parse(msg.data);
-        tankDefs.forEach(function(tankDef, index) {
-          var tank = data.tanks.filter(function(tankData) {
-            return tankData.code == tankDef.code;
-          }).shift();
-          tankDef.rawValue = tank.rawValue;
-          tankDef.contents = (tank.fill == null ? 0 : tank.fill);
-          tankDef.capacity = tank.capacity;
-          tankDef.output = tank.output;
-          tankDef.drain = tank.drain;
-          // console.log("Tank %s at %d: %s, raw= %s", tankDef.code, index, tankDef.contents, tankDef.rawValue);
-
-          devices = data.devices;
-          valves = data.valves;
-          vacuums = data.vacuum;
-          pumps = data.pumps;
-          temperatures = data.temperatures;
-        });
-        displayDevices();
-        displayValves();
-        displayTanks();
-        displayPumps();
-        displayVacuum();
-        // displayTemperatures();
-      };
-      websocket.onerror = function(evt) {
-        console.console.error('Error:' + evt);
-      };
-    }
-    window.addEventListener("load", onLoad, false);
-
-  </script>
-  <style>
-    table {
-      border-style: none;
-      /*border-collapse: collapse;*/
-    }
-
-    th,
-    td {
-      border: 1px solid #c6c6c6;
-      padding: 0.2em;
-    }
-
-    .tankcontents,
-    .tankpercent,
-    .rawvalue,
-    .tankcapacity,
-    .pumpduty,
-    .pumprate {
-      text-align: right;
-    }
-
-    #PVx,
-    #vacuums,
-    #temperatures,
-    #tanks,
-    #valves {
-      float: left;
-      padding-right: 2em;
-    }
-
-    #vacuum-frame {
-      border: 1px solid #cccccc;
-      margin: 0.5em;
-    }
-  </style>
-</head>
-
-
-<body style="background-color: #E6E6E6;">
-  <h1>Érablière Brunelle (test) </h1>
-  <div>See <a href="/data.json">data.json</a> for the raw data.</div>
-
-  <div id="valves">
-    <h3>Valves</h3>
-    <table id="valvelist">
-      <tr>
-        <th>Name</th>
-        <th id="valvesPos">Position</th>
-      </tr>
-    </table>
-  </div>
-
-  <div id="tanks", style="background-color: #E6E6E6;">
-    <h3>Reservoirs</h3>
-    <table id="tanklist">
-      <tr>
-        <th style="background-color: #d0d0d0;">Code</th>
-        <th style="background-color: #d0d0d0;">Contents
-          <br/>(gal)</th>
-        <th style="background-color: #d0d0d0;">Contents
-          <br/>(%)</th>
-        <th style="background-color: #d0d0d0;">Valve
-          <br/>Sortie</th>
-        <th style="background-color: #d0d0d0;">Valve
-          <br/>Drain</th>
-        <th>Reading
-          <br/>(mm)</th>
-        <th>Capacity
-          <br/>(gal)</th>
-      </tr>
-    </table>
-  </div>
-
-  <div id="PVx", style="background-color: #E6E6E6;">
-    <table id="pumpVac">
-      <tr>
-        <td style="border-style:none">
-
-          <div id="pumps">
-            <h3>Pompes</h3>
-            <table id="pumplist">
-              <tr>
-                <th>Name</th>
-                <th>State</th>
-                <th>Duty
-                  <br/>(%)</th>
-                <th>Rate
-                  <br/>(GPH)</th>
-              </tr>
-              <tr id="pumptotalrow">
-                <td>Total</td>
-                <td></td>
-                <td></td>
-                <td id="pumptotalrate" class="pumprate"></td>
-              </tr>
-            </table>
-          </div>
-
-          <div id="vacuums", style="background-color: #E6E6E6;">
-            <h3>Vacuum</h3>
-            <table id="vacuumlist">
-              <tr>
-                <th>Name</th>
-                <th>Vacuum
-                  <br/>(inHg)</th>
-              </tr>
-            </table>
-            <h3> </h3>
-            <h3> </h3>
-            <h3> </h3>
-          </div>
-
-        </td>
-      </tr>
-    </table>
-  </div>
-
-  <div id="devAndTemp", style="background-color: #E6E6E6;">
-    <table id="devTemp">
-      <tr>
-        <td style="border-style:none">
-          <div id="devices">
-            <table id="dev">
-              <tr>
-                <td style="border-style:none">
-                  <h3>Devices</h3>
-                  <table id="devicelist">
-                    <tr>
-                      <th>Name</th>
-                      <th>Updated</th>
-                      <th>Generation</th>
-                      <th>Serial</th>
-                    </tr>
-                  </table>
-                </td>
-              </tr>
-            </table>
-          </div>
-        </td>
-<!--         <td style="border-style:none">
-          <div id="temperatures">
-            <h3>Temperatures</h3>
-            <table id="temperaturelist">
-              <tr>
-                <th>Name</th>
-                <th>Enclosure
-                  <br/>(C)</th>
-                <th>US100
-                  <br/>(C)</th>
-                <th>Extérieur
-                  <br/>(C)</th>
-              </tr>
-            </table>
-          </div>
-        </td>
- -->      </tr>
-    </table>
-  </div>
-
-</body>
-
+<!doctype html>
+<html lang="fr">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta
+            name="description"
+            content="Tableau de bord numérique - Erabli-DAS - Érablière Brunelle"
+        />
+        <title>Tableaux Numériques - Erabli-DAS</title>
+        <link rel="icon" type="image/x-icon" href="/cabane2021/favicon.ico" />
+        <link rel="stylesheet" href="/lib/w3schools23.css" />
+        <link
+            rel="stylesheet"
+            href="https://www.w3schools.com/lib/w3-theme-grey.css"
+        />
+        <link rel="stylesheet" href="/lib/numeric.css" />
+        <style>
+            .nav-menu {
+                position: relative;
+                z-index: 1000;
+            }
+            .nav-menu-label {
+                color: white;
+                cursor: pointer;
+                padding: 0.4rem 0.8rem;
+                background-color: rgba(12, 1, 82, 0.9);
+                border-radius: 4px;
+                font-size: 0.85rem;
+                border: 1px solid rgba(255, 255, 255, 0.3);
+                display: inline-block;
+            }
+            .nav-menu-items {
+                display: none;
+                position: absolute;
+                top: 100%;
+                left: 0;
+                flex-direction: column;
+                gap: 0.25rem;
+                margin-top: 0.25rem;
+                min-width: 120px;
+            }
+            .nav-menu:hover .nav-menu-items {
+                display: flex;
+            }
+            .nav-menu:hover .nav-menu-label {
+                background-color: rgba(20, 10, 100, 0.95);
+            }
+            .nav-menu a {
+                color: white;
+                text-decoration: none;
+                padding: 0.4rem 0.8rem;
+                background-color: rgba(12, 1, 82, 0.95);
+                border-radius: 4px;
+                font-size: 0.85rem;
+                transition: background-color 0.3s;
+                border: 1px solid rgba(255, 255, 255, 0.3);
+            }
+            .nav-menu a:hover {
+                background-color: rgba(20, 10, 100, 0.95);
+            }
+            .nav-menu a.active {
+                background-color: rgba(30, 20, 120, 1);
+                font-weight: bold;
+                border-color: rgba(255, 255, 255, 0.6);
+            }
+            @media (max-width: 768px) {
+                .nav-menu-items {
+                    min-width: auto;
+                }
+                .nav-menu a {
+                    font-size: 0.75rem;
+                    padding: 0.3rem 0.6rem;
+                }
+            }
+            /* Season dialog styles */
+            .season-dialog {
+                display: none;
+                position: fixed;
+                z-index: 1001;
+                left: 0;
+                top: 0;
+                width: 100%;
+                height: 100%;
+                background-color: rgba(0, 0, 0, 0.5);
+            }
+            .season-dialog-content {
+                background-color: #fefefe;
+                margin: 10% auto;
+                padding: 20px;
+                border: 1px solid #888;
+                width: fit-content;
+                min-width: 350px;
+                border-radius: 8px;
+            }
+            .season-dialog-header {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                margin-bottom: 15px;
+                border-bottom: 1px solid #ddd;
+                padding-bottom: 10px;
+            }
+            .season-dialog-header h3 {
+                margin: 0;
+                color: #333;
+            }
+            .season-dialog-close {
+                color: #aaa;
+                font-size: 28px;
+                font-weight: bold;
+                cursor: pointer;
+            }
+            .season-dialog-close:hover {
+                color: #000;
+            }
+            .season-pump-row {
+                display: flex;
+                align-items: center;
+                margin: 10px 0;
+                padding: 10px;
+                background-color: #f5f5f5;
+                border-radius: 4px;
+            }
+            .season-pump-btn {
+                padding: 8px 16px;
+                margin-right: 15px;
+                font-size: 14px;
+                font-weight: bold;
+                cursor: pointer;
+                border: none;
+                border-radius: 4px;
+                background-color: #4caf50;
+                color: white;
+                min-width: 50px;
+            }
+            .season-pump-btn:disabled {
+                background-color: #cccccc;
+                cursor: not-allowed;
+            }
+            .season-pump-btn:not(:disabled):hover {
+                background-color: #45a049;
+            }
+            .season-datetime {
+                font-family: monospace;
+                font-size: 14px;
+                color: #333;
+                min-width: 180px;
+            }
+            .season-datetime.recorded {
+                color: #2196f3;
+                font-weight: bold;
+            }
+            .season-datetime-input {
+                font-family: monospace;
+                font-size: 14px;
+                padding: 4px 8px;
+                border: 1px solid #ccc;
+                border-radius: 4px;
+                min-width: 200px;
+            }
+            .season-datetime-input:disabled {
+                background-color: #f0f0f0;
+                color: #666;
+            }
+            .season-validate-btn {
+                padding: 6px 12px;
+                border: none;
+                border-radius: 4px;
+                background-color: #2196f3;
+                color: white;
+                cursor: pointer;
+                margin-left: 8px;
+            }
+            .season-validate-btn:disabled {
+                background-color: #cccccc;
+                cursor: not-allowed;
+            }
+            .season-validate-btn:not(:disabled):hover {
+                background-color: #1976d2;
+            }
+            .season-now-btn {
+                padding: 6px 10px;
+                border: none;
+                border-radius: 4px;
+                background-color: #ff9800;
+                color: white;
+                cursor: pointer;
+                margin-left: 4px;
+                font-size: 12px;
+            }
+            .season-now-btn:disabled {
+                background-color: #cccccc;
+                cursor: not-allowed;
+            }
+            .season-now-btn:not(:disabled):hover {
+                background-color: #f57c00;
+            }
+            .season-error {
+                color: red;
+                font-size: 12px;
+                margin-left: 8px;
+            }
+            .nav-menu-item-clickable {
+                color: white;
+                text-decoration: none;
+                padding: 0.4rem 0.8rem;
+                background-color: rgba(12, 1, 82, 0.95);
+                border-radius: 4px;
+                font-size: 0.85rem;
+                transition: background-color 0.3s;
+                border: 1px solid rgba(255, 255, 255, 0.3);
+                cursor: pointer;
+                display: block;
+            }
+            .nav-menu-item-clickable:hover {
+                background-color: rgba(20, 10, 100, 0.95);
+            }
+            /* Analyse de saison dialog styles */
+            .analyse-saison-dialog {
+                display: none;
+                position: fixed;
+                z-index: 1001;
+                left: 0;
+                top: 0;
+                width: 100%;
+                height: 100%;
+                background-color: rgba(0, 0, 0, 0.5);
+            }
+            .analyse-saison-dialog-content {
+                background-color: #fefefe;
+                margin: 15% auto;
+                padding: 20px;
+                border: 1px solid #888;
+                width: fit-content;
+                min-width: 300px;
+                border-radius: 8px;
+            }
+            .analyse-saison-dialog-header {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                margin-bottom: 15px;
+                border-bottom: 1px solid #ddd;
+                padding-bottom: 10px;
+            }
+            .analyse-saison-dialog-header h3 {
+                margin: 0;
+                color: #333;
+            }
+            .analyse-saison-dialog-close {
+                color: #aaa;
+                font-size: 28px;
+                font-weight: bold;
+                cursor: pointer;
+            }
+            .analyse-saison-dialog-close:hover {
+                color: #000;
+            }
+            .analyse-saison-form {
+                display: flex;
+                flex-direction: column;
+                gap: 15px;
+            }
+            .analyse-saison-form label {
+                font-weight: bold;
+                color: #333;
+            }
+            .analyse-saison-year-row {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+            }
+            .analyse-saison-year-input {
+                font-family: monospace;
+                font-size: 16px;
+                padding: 8px 12px;
+                border: 1px solid #ccc;
+                border-radius: 4px;
+                width: 100px;
+                text-align: center;
+            }
+            .analyse-saison-year-input:focus {
+                outline: none;
+                border-color: #2196f3;
+                box-shadow: 0 0 5px rgba(33, 150, 243, 0.3);
+            }
+            .analyse-saison-year-input.invalid {
+                border-color: red;
+                background-color: #fff0f0;
+            }
+            .analyse-saison-ok-btn {
+                padding: 10px 24px;
+                border: none;
+                border-radius: 4px;
+                background-color: #4caf50;
+                color: white;
+                cursor: pointer;
+                font-size: 14px;
+                font-weight: bold;
+            }
+            .analyse-saison-ok-btn:disabled {
+                background-color: #cccccc;
+                cursor: not-allowed;
+            }
+            .analyse-saison-ok-btn:not(:disabled):hover {
+                background-color: #45a049;
+            }
+            .analyse-saison-error {
+                color: red;
+                font-size: 12px;
+                min-height: 16px;
+            }
+        </style>
+        <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/peity/3.3.0/jquery.peity.js"></script>
+        <script src="/scripts/numeric.js"></script>
+        <script
+            type="text/javascript"
+            src="https://cdn.jsdelivr.net/npm/particle-api-js@10/dist/particle.min.js"
+        ></script>
+        <script>
+            // Suppress Particle.js XMLHttpRequestResponseType warnings in console
+            const originalWarn = console.warn;
+            console.warn = function (...args) {
+                const message = args[0];
+                if (
+                    typeof message === "string" &&
+                    message.includes("XMLHttpRequestResponseType")
+                ) {
+                    return; // Suppress this specific warning
+                }
+                originalWarn.apply(console, args);
+            };
+
+            const particle = new Particle();
+        </script>
+    </head>
+
+    <body>
+        <!-- Analyse de saison dialog -->
+        <div id="analyseSaisonDialog" class="analyse-saison-dialog">
+            <div class="analyse-saison-dialog-content">
+                <div class="analyse-saison-dialog-header">
+                    <h3>Analyse de saison</h3>
+                    <span
+                        class="analyse-saison-dialog-close"
+                        onclick="hideAnalyseSaisonDialog()"
+                        >&times;</span
+                    >
+                </div>
+                <div class="analyse-saison-form">
+                    <label for="analyseSaisonYearInput">Année:</label>
+                    <div class="analyse-saison-year-row">
+                        <input
+                            type="number"
+                            class="analyse-saison-year-input"
+                            id="analyseSaisonYearInput"
+                            min="2022"
+                            max="2099"
+                            step="1"
+                            oninput="validateAnalyseSaisonYear()"
+                        />
+                        <button
+                            class="analyse-saison-ok-btn"
+                            id="analyseSaisonOkBtn"
+                            onclick="confirmAnalyseSaison()"
+                        >
+                            Ok
+                        </button>
+                    </div>
+                    <span
+                        class="analyse-saison-error"
+                        id="analyseSaisonError"
+                    ></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Début de saison dialog -->
+        <div id="debutSaisonDialog" class="season-dialog">
+            <div class="season-dialog-content">
+                <div class="season-dialog-header">
+                    <h3 id="debutSaisonTitle">Début de saison</h3>
+                    <span
+                        class="season-dialog-close"
+                        onclick="hideSeasonDialog('start')"
+                        >&times;</span
+                    >
+                </div>
+                <div class="season-pump-row">
+                    <span
+                        class="season-pump-btn"
+                        style="background-color: #666; cursor: default"
+                        >P1</span
+                    >
+                    <input
+                        type="datetime-local"
+                        class="season-datetime-input"
+                        id="startP1Input"
+                        step="1"
+                    />
+                    <button
+                        class="season-now-btn"
+                        id="startP1NowBtn"
+                        onclick="setNowDateTime('start', 'P1')"
+                        title="Maintenant"
+                    >
+                        Now
+                    </button>
+                    <button
+                        class="season-validate-btn"
+                        id="startP1ValidateBtn"
+                        onclick="validateAndRecordSeasonTime('start', 'P1')"
+                    >
+                        Valider
+                    </button>
+                    <span class="season-error" id="startP1Error"></span>
+                    <span
+                        class="season-datetime"
+                        id="startP1Time"
+                        style="display: none"
+                    ></span>
+                </div>
+                <div class="season-pump-row">
+                    <span
+                        class="season-pump-btn"
+                        style="background-color: #666; cursor: default"
+                        >P2</span
+                    >
+                    <input
+                        type="datetime-local"
+                        class="season-datetime-input"
+                        id="startP2Input"
+                        step="1"
+                    />
+                    <button
+                        class="season-now-btn"
+                        id="startP2NowBtn"
+                        onclick="setNowDateTime('start', 'P2')"
+                        title="Maintenant"
+                    >
+                        Now
+                    </button>
+                    <button
+                        class="season-validate-btn"
+                        id="startP2ValidateBtn"
+                        onclick="validateAndRecordSeasonTime('start', 'P2')"
+                    >
+                        Valider
+                    </button>
+                    <span class="season-error" id="startP2Error"></span>
+                    <span
+                        class="season-datetime"
+                        id="startP2Time"
+                        style="display: none"
+                    ></span>
+                </div>
+                <div class="season-pump-row">
+                    <span
+                        class="season-pump-btn"
+                        style="background-color: #666; cursor: default"
+                        >P3</span
+                    >
+                    <input
+                        type="datetime-local"
+                        class="season-datetime-input"
+                        id="startP3Input"
+                        step="1"
+                    />
+                    <button
+                        class="season-now-btn"
+                        id="startP3NowBtn"
+                        onclick="setNowDateTime('start', 'P3')"
+                        title="Maintenant"
+                    >
+                        Now
+                    </button>
+                    <button
+                        class="season-validate-btn"
+                        id="startP3ValidateBtn"
+                        onclick="validateAndRecordSeasonTime('start', 'P3')"
+                    >
+                        Valider
+                    </button>
+                    <span class="season-error" id="startP3Error"></span>
+                    <span
+                        class="season-datetime"
+                        id="startP3Time"
+                        style="display: none"
+                    ></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Fin de saison dialog -->
+        <div id="finSaisonDialog" class="season-dialog">
+            <div class="season-dialog-content">
+                <div class="season-dialog-header">
+                    <h3 id="finSaisonTitle">Fin de saison</h3>
+                    <span
+                        class="season-dialog-close"
+                        onclick="hideSeasonDialog('end')"
+                        >&times;</span
+                    >
+                </div>
+                <div class="season-pump-row">
+                    <span
+                        class="season-pump-btn"
+                        style="background-color: #666; cursor: default"
+                        >P1</span
+                    >
+                    <input
+                        type="datetime-local"
+                        class="season-datetime-input"
+                        id="endP1Input"
+                        step="1"
+                    />
+                    <button
+                        class="season-now-btn"
+                        id="endP1NowBtn"
+                        onclick="setNowDateTime('end', 'P1')"
+                        title="Maintenant"
+                    >
+                        Now
+                    </button>
+                    <button
+                        class="season-validate-btn"
+                        id="endP1ValidateBtn"
+                        onclick="validateAndRecordSeasonTime('end', 'P1')"
+                    >
+                        Valider
+                    </button>
+                    <span class="season-error" id="endP1Error"></span>
+                    <span
+                        class="season-datetime"
+                        id="endP1Time"
+                        style="display: none"
+                    ></span>
+                </div>
+                <div class="season-pump-row">
+                    <span
+                        class="season-pump-btn"
+                        style="background-color: #666; cursor: default"
+                        >P2</span
+                    >
+                    <input
+                        type="datetime-local"
+                        class="season-datetime-input"
+                        id="endP2Input"
+                        step="1"
+                    />
+                    <button
+                        class="season-now-btn"
+                        id="endP2NowBtn"
+                        onclick="setNowDateTime('end', 'P2')"
+                        title="Maintenant"
+                    >
+                        Now
+                    </button>
+                    <button
+                        class="season-validate-btn"
+                        id="endP2ValidateBtn"
+                        onclick="validateAndRecordSeasonTime('end', 'P2')"
+                    >
+                        Valider
+                    </button>
+                    <span class="season-error" id="endP2Error"></span>
+                    <span
+                        class="season-datetime"
+                        id="endP2Time"
+                        style="display: none"
+                    ></span>
+                </div>
+                <div class="season-pump-row">
+                    <span
+                        class="season-pump-btn"
+                        style="background-color: #666; cursor: default"
+                        >P3</span
+                    >
+                    <input
+                        type="datetime-local"
+                        class="season-datetime-input"
+                        id="endP3Input"
+                        step="1"
+                    />
+                    <button
+                        class="season-now-btn"
+                        id="endP3NowBtn"
+                        onclick="setNowDateTime('end', 'P3')"
+                        title="Maintenant"
+                    >
+                        Now
+                    </button>
+                    <button
+                        class="season-validate-btn"
+                        id="endP3ValidateBtn"
+                        onclick="validateAndRecordSeasonTime('end', 'P3')"
+                    >
+                        Valider
+                    </button>
+                    <span class="season-error" id="endP3Error"></span>
+                    <span
+                        class="season-datetime"
+                        id="endP3Time"
+                        style="display: none"
+                    ></span>
+                </div>
+            </div>
+        </div>
+        <header
+            class="w3-container"
+            style="
+                width: 100%;
+                height: 50px;
+                position: fixed;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                padding: 0 70px 0 10px;
+                box-sizing: border-box;
+            "
+            id="BandeauHaut"
+        >
+            <!-- Menu -->
+            <nav class="nav-menu">
+                <span class="nav-menu-label">Menu</span>
+                <div class="nav-menu-items">
+                    <a href="/">Accueil</a>
+                    <a href="/numeric.html" class="active">Tableaux</a>
+                    <a href="/cabane2021">Schéma</a>
+                    <a href="/cabaneMap2026">Carte Vide</a>
+                    <a href="/data.json">Data JSON</a>
+                    <span
+                        class="nav-menu-item-clickable"
+                        onclick="showSeasonDialog('start')"
+                        id="menuDebutSaison"
+                        >Début de saison</span
+                    >
+                    <span
+                        class="nav-menu-item-clickable"
+                        onclick="showSeasonDialog('end')"
+                        id="menuFinSaison"
+                        >Fin de saison</span
+                    >
+                    <span
+                        class="nav-menu-item-clickable"
+                        onclick="showAnalyseSaisonDialog()"
+                        id="menuAnalyseSaison"
+                        >Analyse de saison</span
+                    >
+                </div>
+            </nav>
+
+            <!-- Temperature + Title -->
+            <div
+                style="
+                    display: flex;
+                    align-items: center;
+                    color: white;
+                    font-weight: bold;
+                    font-size: 1.2rem;
+                    margin-left: 2rem;
+                    margin-right: 2rem;
+                    gap: 1rem;
+                "
+            >
+                <span
+                    id="ecTemperature"
+                    title="Température Env. Canada (Granby)"
+                    style="font-size: 1.1rem; white-space: nowrap"
+                ></span>
+                Érablière Brunelle
+            </div>
+
+            <!-- Left zone: Alarms -->
+            <div
+                style="
+                    flex: 3;
+                    text-align: left;
+                    color: white;
+                    white-space: nowrap;
+                "
+                id="ZoneGauche"
+            >
+                <h4
+                    style="margin: 0; padding: 0.2rem; font-weight: bold"
+                    id="osmoseAlarm"
+                ></h4>
+            </div>
+
+            <!-- Right zone: Coulée info -->
+            <div
+                style="
+                    flex: 1;
+                    text-align: left;
+                    color: white;
+                    white-space: nowrap;
+                "
+                id="coulee"
+            >
+                <h4 style="margin: 0; padding: 0.2rem; font-weight: bold">
+                    <span id="c_text"></span> <span id="compteurDeTemps"></span>
+                </h4>
+            </div>
+
+            <!-- Activity indicator -->
+            <div
+                style="
+                    position: absolute;
+                    right: 10px;
+                    top: 50%;
+                    transform: translateY(-50%);
+                    display: flex;
+                    flex-direction: column;
+                    align-items: center;
+                "
+            >
+                <div
+                    id="activityIndicator"
+                    style="
+                        width: 24px;
+                        height: 24px;
+                        border-radius: 50%;
+                        border: 1px solid black;
+                        background-color: gray;
+                    "
+                ></div>
+                <span style="color: white; font-size: 12px; margin-top: 2px"
+                    >Activité</span
+                >
+            </div>
+        </header>
+
+        <section>
+            <div
+                class="w3-container"
+                style="
+                    margin-top: 60px;
+                    width: 100%;
+                    height: max-content;
+                    display: inline-block;
+                "
+            >
+                <div
+                    class="w3-third"
+                    style="width: max-content; margin-right: 2%"
+                    id="Reservoirs"
+                >
+                    <table id="tanklist">
+                        <thead>
+                            <tr>
+                                <th
+                                    class="tablename"
+                                    colspan="7"
+                                    ondblclick="showValveSelector()"
+                                >
+                                    Réservoirs
+                                </th>
+                            </tr>
+                            <tr>
+                                <th class="darker">Réservoirs</th>
+                                <th class="darker">Cont. <br />(gal)</th>
+                                <th class="darker">Cont. <br />(%)</th>
+                                <th class="darker">Valve <br />Sortie</th>
+                                <th class="darker">Valve <br />Drain</th>
+                                <th>Lect. <br />(mm)</th>
+                                <th>Max <br />(gal)</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+
+                <!-- Le selecteur de valves d'entrée -->
+                <div id="valveSelect" class="w3-container w3-modal">
+                    <div class="w3-modal-content" style="width: fit-content">
+                        <span class="close" onclick="hideValveSelector()"
+                            >&times;</span
+                        >
+                        <table id="inValves" class="tablename">
+                            <tr>
+                                <th class="tablename" colspan="4">
+                                    Sélecteur de valves d'entrée
+                                </th>
+                            </tr>
+                            <tr>
+                                <th class="darker" colspan="2">
+                                    Mode d'opération
+                                </th>
+                                <th class="lighter" style="text-align: left">
+                                    <input
+                                        type="radio"
+                                        id="Manuel"
+                                        name="autoMan"
+                                        onchange="tanksInputMode()"
+                                        checked
+                                        disabled
+                                    />
+                                    <label for="Manuel">Manuel</label>
+                                </th>
+                                <th class="lighter" style="text-align: left">
+                                    <input
+                                        type="radio"
+                                        id="Auto"
+                                        name="autoMan"
+                                        onchange="tanksInputMode()"
+                                        disabled
+                                    />
+                                    <label for="Auto">Auto</label>
+                                </th>
+                            </tr>
+                            <tr></tr>
+                            <tr>
+                                <th class="darker">Équipements</th>
+                                <th class="darker">Valve d'entrée</th>
+                                <th class="darker">Ouvrir</th>
+                                <th class="darker">Fermer</th>
+                            </tr>
+                            <tr>
+                                <th class="darker" style="text-align: left">
+                                    RS1
+                                </th>
+                                <th class="lighter">VaES1</th>
+                                <th class="lighter">
+                                    <input
+                                        type="radio"
+                                        id="VaES1_ON"
+                                        name="VaES1"
+                                        onclick="
+                                            inputValvesOnOff('VaES1', 'ON')
+                                        "
+                                    />
+                                </th>
+                                <th class="lighter">
+                                    <input
+                                        type="radio"
+                                        id="VaES1_OFF"
+                                        name="VaES1"
+                                        onclick="
+                                            inputValvesOnOff('VaES1', 'OFF')
+                                        "
+                                    />
+                                </th>
+                            </tr>
+                            <tr>
+                                <th class="darker" style="text-align: left">
+                                    RS2
+                                </th>
+                                <th class="lighter">VaES2</th>
+                                <th class="lighter">
+                                    <input
+                                        type="radio"
+                                        id="VaES2_ON"
+                                        name="VaES2"
+                                        onclick="
+                                            inputValvesOnOff('VaES2', 'ON')
+                                        "
+                                    />
+                                </th>
+                                <th class="lighter">
+                                    <input
+                                        type="radio"
+                                        id="VaES2_OFF"
+                                        name="VaES2"
+                                        onclick="
+                                            inputValvesOnOff('VaES2', 'OFF')
+                                        "
+                                    />
+                                </th>
+                            </tr>
+                            <tr>
+                                <th class="darker" style="text-align: left">
+                                    RS3
+                                </th>
+                                <th class="lighter">VaES3</th>
+                                <th class="lighter">
+                                    <input
+                                        type="radio"
+                                        id="VaES3_ON"
+                                        name="VaES3"
+                                        onclick="
+                                            inputValvesOnOff('VaES3', 'ON')
+                                        "
+                                    />
+                                </th>
+                                <th class="lighter">
+                                    <input
+                                        type="radio"
+                                        id="VaES3_OFF"
+                                        name="VaES3"
+                                        onclick="
+                                            inputValvesOnOff('VaES3', 'OFF')
+                                        "
+                                    />
+                                </th>
+                            </tr>
+                            <tr>
+                                <th class="darker" style="text-align: left">
+                                    PumpHouse
+                                </th>
+                                <th class="lighter">VaAPH1</th>
+                                <th class="lighter">
+                                    <input
+                                        type="radio"
+                                        id="VaAPH1_ON"
+                                        name="VaAPH1"
+                                        onclick="
+                                            PHinputValvesOnOff('VaAPH1', 'ON')
+                                        "
+                                    />
+                                </th>
+                                <th class="lighter">
+                                    <input
+                                        type="radio"
+                                        id="VaAPH1_OFF"
+                                        name="VaAPH1"
+                                        onclick="
+                                            PHinputValvesOnOff('VaAPH1', 'OFF')
+                                        "
+                                    />
+                                </th>
+                            </tr>
+                            <tr>
+                                <th class="darker" style="text-align: left">
+                                    Drain Ligne PumpHouse
+                                </th>
+                                <th class="lighter">VaDPH1</th>
+                                <th class="lighter">
+                                    <input
+                                        type="radio"
+                                        id="VaDPH1_ON"
+                                        name="VaDPH1"
+                                        onclick="
+                                            PHinputValvesOnOff('VaDPH1', 'ON')
+                                        "
+                                    />
+                                </th>
+                                <th class="lighter">
+                                    <input
+                                        type="radio"
+                                        id="VaDPH1_OFF"
+                                        name="VaDPH1"
+                                        onclick="
+                                            PHinputValvesOnOff('VaDPH1', 'OFF')
+                                        "
+                                    />
+                                </th>
+                            </tr>
+                        </table>
+                        <p>Note: Le changement prend environ 10 secondes.</p>
+                    </div>
+                </div>
+
+                <div
+                    class="w3-third"
+                    style="width: max-content; margin-right: 2%"
+                    id="Pompes"
+                >
+                    <table id="pumplist">
+                        <thead>
+                            <tr>
+                                <th class="tablename" colspan="5">Pompes</th>
+                            </tr>
+                            <tr>
+                                <th class="darker">Pompes</th>
+                                <th class="darker V_position">Etat</th>
+                                <th class="darker">Util. <br />(%)</th>
+                                <th class="darker">Débit ↓<br />(gph)</th>
+                                <th class="darker">Vol. <br />(gal)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr id="pumptotalrow" class="lighter">
+                                <td class="darker">Total</td>
+                                <td></td>
+                                <td></td>
+                                <td
+                                    id="pumptotalrate"
+                                    class="pumprate"
+                                    style="font-weight: bold"
+                                ></td>
+                                <td
+                                    id="volumetotal"
+                                    class="pumpvolume"
+                                    style="font-weight: bold"
+                                ></td>
+                            </tr>
+                            <tr class="lighter">
+                                <td class="darker">Sirop Est.</td>
+                                <td></td>
+                                <td></td>
+                                <td
+                                    id="debitEstimSirop"
+                                    class="pumpvolume"
+                                    style="
+                                        font-style: italic;
+                                        font-weight: bold;
+                                    "
+                                ></td>
+                                <td
+                                    id="estimSirop"
+                                    class="pumpvolume"
+                                    style="
+                                        font-style: italic;
+                                        font-weight: bold;
+                                    "
+                                ></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="w3-third" style="width: max-content" id="Osmose">
+                    <table id="OsmoseSystem">
+                        <thead>
+                            <tr>
+                                <th class="tablename" colspan="4">
+                                    Système d'Osmose
+                                </th>
+                            </tr>
+                            <tr>
+                                <th class="darker" colspan="2">Machine</th>
+                                <th class="darker" colspan="2">
+                                    Concentration
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="darker">État</td>
+                                <td
+                                    class="lighter V_position"
+                                    id="Osmose_state"
+                                ></td>
+                                <td class="darker">Séquence</td>
+                                <td
+                                    class="lighter rawvalue"
+                                    id="Osmose_sequence"
+                                ></td>
+                            </tr>
+                            <tr>
+                                <td class="darker">Fonction</td>
+                                <td
+                                    class="lighter rawvalue"
+                                    id="Osmose_fonction"
+                                ></td>
+                                <td class="darker">Brix Sève</td>
+                                <td
+                                    class="lighter rawvalue"
+                                    id="Osmose_BrixSeve"
+                                ></td>
+                            </tr>
+                            <tr>
+                                <td class="darker">Durée opér. en cours</td>
+                                <td
+                                    class="lighter rawvalue"
+                                    id="Osmose_tOperEC"
+                                ></td>
+                                <td class="darker">Brix Concentré</td>
+                                <td
+                                    class="lighter rawvalue"
+                                    id="Osmose_BrixConc"
+                                ></td>
+                            </tr>
+                            <tr>
+                                <td class="darker">Durée séq. 1234</td>
+                                <td
+                                    class="lighter rawvalue"
+                                    id="Osmose_TempsSeq1234"
+                                ></td>
+                                <td class="darker">Débit Col1 (g/m)</td>
+                                <td
+                                    class="lighter rawvalue"
+                                    id="Osmose_Col1"
+                                ></td>
+                            </tr>
+                            <tr>
+                                <td class="darker">Durée séq. 4321</td>
+                                <td
+                                    class="lighter rawvalue"
+                                    id="Osmose_TempsSeq4321"
+                                ></td>
+                                <td class="darker">Débit Col2 (g/m)</td>
+                                <td
+                                    class="lighter rawvalue"
+                                    id="Osmose_Col2"
+                                ></td>
+                            </tr>
+                            <tr>
+                                <td class="darker">T. Depuis lavage</td>
+                                <td
+                                    class="lighter rawvalue"
+                                    id="Osmose_TempsDepuisLavage"
+                                ></td>
+                                <td class="darker">Débit Col3 (g/m)</td>
+                                <td
+                                    class="lighter rawvalue"
+                                    id="Osmose_Col3"
+                                ></td>
+                            </tr>
+                            <tr>
+                                <td class="darker">Mise à jour</td>
+                                <td
+                                    class="lighter rawvalue"
+                                    id="Osmose_lastUpdatedAt"
+                                ></td>
+                                <td class="darker">Débit Col4 (g/m)</td>
+                                <td
+                                    class="lighter rawvalue"
+                                    id="Osmose_Col4"
+                                ></td>
+                            </tr>
+                            <tr>
+                                <td class="darker">Code alarme</td>
+                                <td
+                                    class="lighter rawvalue"
+                                    id="Osmose_alarmNo"
+                                ></td>
+                                <td class="darker">Débit Conc. (g/m)</td>
+                                <td
+                                    class="lighter rawvalue"
+                                    id="Osmose_Conc"
+                                ></td>
+                            </tr>
+                            <tr>
+                                <td class="darker">Message d'alarme</td>
+                                <td class="lighter" id="Osmose_alarmMsg"></td>
+                                <td class="darker">Température (°C)</td>
+                                <td
+                                    class="lighter rawvalue"
+                                    id="Osmose_Temp"
+                                ></td>
+                            </tr>
+                            <tr>
+                                <td class="darker"></td>
+                                <td class="lighter rawvalue"></td>
+                                <td class="darker">Pression (PSI)</td>
+                                <td
+                                    class="lighter rawvalue"
+                                    id="Osmose_Pres"
+                                ></td>
+                            </tr>
+                        </tbody>
+                        <thead>
+                            <tr>
+                                <th class="tablename" colspan="4">Sommaire</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="darker">PC Conc. (%)</td>
+                                <td
+                                    class="lighter rawvalue"
+                                    id="Osmose_PC_Conc"
+                                ></td>
+                                <td class="darker">Débit Total (g/h)</td>
+                                <td
+                                    class="lighter rawvalue"
+                                    id="Osmose_Total_GPH"
+                                ></td>
+                            </tr>
+                            <tr>
+                                <td class="darker">Débit Conc. (g/h)</td>
+                                <td
+                                    class="lighter rawvalue"
+                                    id="Osmose_Conc_GPH"
+                                ></td>
+                                <td class="darker">Débit Filtrat (g/h)</td>
+                                <td
+                                    class="lighter rawvalue"
+                                    id="Osmose_Filtrat_GPH"
+                                ></td>
+                            </tr>
+                            <tr>
+                                <td class="darker">Durée d'Osmose</td>
+                                <td
+                                    class="lighter rawvalue"
+                                    id="Osmose_Durée_sec"
+                                ></td>
+                                <td class="darker">Durée totale Estimé</td>
+                                <td
+                                    class="lighter rawvalue"
+                                    id="Osmose_temps_approx"
+                                ></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div
+                class="w3-container"
+                style="margin-top: 10px; width: 100%; height: max-content"
+                id="Summary_Valves_Vacuum"
+            >
+                <div
+                    class="w3-third"
+                    style="width: max-content; margin-right: 2%"
+                    id="Sommaire Reservoirs"
+                >
+                    <table id="totalReservoirs">
+                        <thead>
+                            <tr>
+                                <th class="tablename" colspan="7">
+                                    Sommaire des Réservoirs
+                                </th>
+                            </tr>
+                            <tr>
+                                <th class="darker">Sommaire</th>
+                                <th class="darker">Cont.</th>
+                                <th class="darker">Act. <br />(gal)</th>
+                                <th class="darker">Act. <br />(%)</th>
+                                <th class="darker">Sirop <br />(gal)</th>
+                                <th class="darker">Disp. <br />(gal)</th>
+                                <th>Max. <br />(gal)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="darker tankpercent">
+                                    RS1 à RS6
+                                    <input
+                                        type="checkbox"
+                                        id="CheckRF2"
+                                        onclick="functionPlusRF2()"
+                                    />+RF2
+                                </td>
+                                <td class="lighter">Sève</td>
+                                <td class="lighter" id="RStot"></td>
+                                <td
+                                    class="lighter V_position"
+                                    id="RStotPC"
+                                ></td>
+                                <td
+                                    class="lighter V_position"
+                                    id="RStoSirop"
+                                ></td>
+                                <td class="lighter V_position" id="RSdisp"></td>
+                                <td class="lighter V_position" id="RSmax"></td>
+                            </tr>
+                            <tr>
+                                <td class="darker" id="RFsummaryName">
+                                    RF1 + RF2
+                                </td>
+                                <td class="lighter">Filt.</td>
+                                <td class="lighter" id="RFtot"></td>
+                                <td
+                                    class="lighter V_position"
+                                    id="RFtotPC"
+                                ></td>
+                                <td class="lighter V_position"></td>
+                                <td class="lighter V_position" id="RFdisp"></td>
+                                <td class="lighter V_position" id="RFmax"></td>
+                            </tr>
+                            <tr>
+                                <td class="darker">RC1 + RC2</td>
+                                <td class="lighter">Conc.</td>
+                                <td class="lighter" id="RCtot"></td>
+                                <td
+                                    class="lighter V_position"
+                                    id="RCtotPC"
+                                ></td>
+                                <td
+                                    class="lighter V_position"
+                                    id="RCtoSirop"
+                                ></td>
+                                <td class="lighter V_position" id="RCdisp"></td>
+                                <td class="lighter V_position" id="RCmax"></td>
+                            </tr>
+                            <tr>
+                                <td class="darker">Total</td>
+                                <td class="lighter">Sirop</td>
+                                <td class="lighter" id="SIRtot"></td>
+                                <td
+                                    class="lighter V_position"
+                                    id="SIRtotPC"
+                                ></td>
+                                <td
+                                    class="lighter V_position"
+                                    id="SIRtotal"
+                                ></td>
+                                <td
+                                    class="lighter V_position"
+                                    id="SIRdisp"
+                                ></td>
+                                <td class="lighter V_position" id="SIRmax"></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div
+                    class="w3-third"
+                    style="width: max-content; margin-right: 2%"
+                    id="Div autreValves"
+                >
+                    <table id="autreValves">
+                        <thead>
+                            <tr>
+                                <th class="tablename" colspan="3">
+                                    Valves Indépendantes
+                                </th>
+                            </tr>
+                            <tr>
+                                <th class="darker">Valves</th>
+                                <th class="darker">Description</th>
+                                <th class="darker">Position</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="darker">VaEC</td>
+                                <td class="lighter">Entrée Cabane</td>
+                                <td
+                                    class="lighter V_position"
+                                    id="VaEC_position"
+                                ></td>
+                            </tr>
+                            <tr>
+                                <td class="darker">VaTk</td>
+                                <td class="lighter">Sortie Tankers</td>
+                                <td
+                                    class="lighter V_position"
+                                    id="VaTk_position"
+                                ></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div
+                    class="w3-third"
+                    style="width: max-content; margin-left: 2%"
+                    id="vacuumLocal"
+                >
+                    <table id="vacuumlist2">
+                        <thead>
+                            <tr>
+                                <th class="tablename" colspan="5">
+                                    Vacuum à l'Érablière
+                                </th>
+                            </tr>
+                            <tr>
+                                <th class="darker">Nom</th>
+                                <th class="darker">Vac. (inHg)</th>
+                                <th class="darker">Temps Oper.</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="darker" id="name_POMPE 1"></td>
+                                <td class="lighter" id="val_POMPE 1">0</td>
+                                <td
+                                    class="lighter"
+                                    id="tOper_EB-V1"
+                                    onclick="callResetOperTimer('EB-V1')"
+                                >
+                                    0
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="darker" id="name_POMPE 2"></td>
+                                <td class="lighter" id="val_POMPE 2">0</td>
+                                <td
+                                    class="lighter"
+                                    id="tOper_EB-V2"
+                                    onclick="callResetOperTimer('EB-V2')"
+                                >
+                                    0
+                                </td>
+                            </tr>
+                            <tr>
+                                <td
+                                    class="darker"
+                                    id="name_POMPE PUMP HOUSE"
+                                ></td>
+                                <td class="lighter" id="val_POMPE PUMP HOUSE">
+                                    0
+                                </td>
+                                <td
+                                    class="lighter"
+                                    id="tOper_EB-V3"
+                                    onclick="callResetOperTimer('EB-V3')"
+                                >
+                                    0
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <div
+            class="w3-container"
+            style="margin-top: 10px; width: 100%"
+            id="Lignes_Devices"
+        >
+            <div
+                class="w3-third"
+                style="margin-right: 2%; width: auto"
+                id="Vacuums"
+            >
+                <table id="vacuumlist">
+                    <thead>
+                        <tr>
+                            <th
+                                class="tablename"
+                                colspan="7"
+                                id="VacuumDatacerName"
+                            >
+                                Vacuums Datacer
+                            </th>
+                        </tr>
+                        <tr>
+                            <th class="darker">Nom</th>
+                            <th class="darker">Vac.<br />(inHg)</th>
+                            <th class="darker">Vac ref<br />(inHg)</th>
+                            <th class="darker">Perte<br />(inHg)</th>
+                            <th class="darker">Temp.<br />(°C)</th>
+                            <th class="darker">Batt.<br />(%)</th>
+                            <th class="darker" style="visibility: visible">
+                                Mise à<br />jour
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                    <tfoot>
+                        <tr>
+                            <th class="tablename" colspan="7">
+                                Perte de vide (inHg) - Vert: &lt; 3, Jaune: De 3
+                                à 6, Rouge: &gt; 6
+                            </th>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+
+            <div
+                class="w3-third"
+                style="margin-right: 2%; width: max-content"
+                id="Devices"
+            >
+                <table id="devicelist">
+                    <thead>
+                        <tr>
+                            <th
+                                class="tablename"
+                                colspan="4"
+                                ondblclick="toggleTablesVisibility('allValves')"
+                            >
+                                Tous les Équipements
+                            </th>
+                        </tr>
+                        <tr>
+                            <th class="darker">Nom</th>
+                            <th class="darker">M-à-J</th>
+                            <th class="darker">Géneration</th>
+                            <th class="darker">No. Série</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+
+            <div
+                class="w3-third"
+                style="width: max-content; margin-left: 2%; visibility: visible"
+                id="allValves"
+            >
+                <table id="valvelist">
+                    <thead>
+                        <tr>
+                            <th class="tablename" colspan="2">Valves</th>
+                        </tr>
+                        <tr>
+                            <th class="darker">Name</th>
+                            <th class="darker" id="valvesPos">Position</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div
+            class="w3-container"
+            style="margin-top: 10px; width: 100%"
+            id="Datacer_Tanks_Water"
+        >
+            <div
+                class="w3-third"
+                style="margin-right: 2%; width: max-content"
+                id="DatacerTanks"
+            >
+                <table id="datacerTanklist">
+                    <thead>
+                        <tr>
+                            <th class="tablename" colspan="6">
+                                Réservoirs Datacer
+                            </th>
+                        </tr>
+                        <tr>
+                            <th class="darker">Nom</th>
+                            <th class="darker">Profondeur<br />(In)</th>
+                            <th class="darker">Contenu<br />(gal)</th>
+                            <th class="darker">Lect.<br />(???)</th>
+                            <th class="darker">Capacité<br />(gal)</th>
+                            <th class="darker">Mise à<br />jour</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+
+            <div
+                class="w3-third"
+                style="margin-right: 2%; width: max-content"
+                id="WaterMeters"
+            >
+                <table id="waterMeterlist">
+                    <thead>
+                        <tr>
+                            <th class="tablename" colspan="5">
+                                Compteurs d'eau Datacer
+                            </th>
+                        </tr>
+                        <tr>
+                            <th class="darker">Nom</th>
+                            <th class="darker">Volume<br />(gal)</th>
+                            <th class="darker">Cette coulée<br />(gal)</th>
+                            <th class="darker">Débit<br />(gal/hr)</th>
+                            <th class="darker">Mise à<br />jour</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </body>
+    <br />
+    <footer> </footer>
 </html>

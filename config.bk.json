@@ -1,0 +1,1423 @@
+{
+    "port": 3300,
+    "collectors": [
+        {
+            "uri": "ws://localhost:8150/"
+        }
+    ],
+    "store": {
+        "filename": "data/dashboard.json"
+    },
+    "influxdb": {
+        "host": "rpi4-prod.local",
+        "port": 8086
+    },
+    "devices": [
+        {
+            "name": "EB-P1",
+            "description": "Pompe et vide relâcheur #1",
+            "id": "3c001f000447393035313138",
+            "maxDelayMinutes": 5
+        },
+        {
+            "name": "EB-P2",
+            "description": "Pompe et vide relâcheur #2",
+            "id": "330027001547343433313338",
+            "maxDelayMinutes": 5
+        },
+        {
+            "name": "EB-P3",
+            "description": "Pompe et vide relâcheur #3",
+            "id": "3b0043000247343339373536",
+            "maxDelayMinutes": 5,
+            "ignore": [
+                {
+                    "reason": "Invalid Tank firmware uploaded by mistake on Pump firmware.",
+                    "generation": 1518376675,
+                    "serial_from": 13141,
+                    "serial_to": 13260
+                }
+            ]
+        },
+        {
+            "name": "POMPE 1",
+            "label": "POMPE 1",
+            "description": "Pompe a vide #1",
+            "id": "POMPE 1",
+            "maxDelayMinutes": 5
+        },
+        {
+            "name": "POMPE 2",
+            "label": "POMPE 2",
+            "description": "Pompe a vide #2",
+            "id": "POMPE 2",
+            "maxDelayMinutes": 5
+        },
+        {
+            "name": "POMPE PUMP HOUSE",
+            "label": "POMPE PUMP HOUSE",
+            "description": "Pompe a vide #3",
+            "id": "POMPE PUMP HOUSE",
+            "maxDelayMinutes": 5
+        },
+        {
+            "name": "EB-V1",
+            "label": "EB-V1",
+            "description": "Temps d'opérations de vide Pompe a vide #1",
+            "id": "220027001747343338333633",
+            "maxDelayMinutes": 5
+        },
+        {
+            "name": "EB-V2",
+            "label": "EB-V2",
+            "description": "Temps d'opérations de vide Pompe a vide #2",
+            "id": "540034000b51353335323535",
+            "maxDelayMinutes": 5
+        },
+        {
+            "name": "EB-V3",
+            "label": "EB-V3",
+            "description": "Temps d'opérations de vide Pompe a vide #3",
+            "id": "1a004e000a51353335323536",
+            "maxDelayMinutes": 5
+        },
+        {
+            "name": "EB-RS1",
+            "description": "Réservoir de sève #1",
+            "id": "23001b001847393035313137",
+            "maxDelayMinutes": 5
+        },
+        {
+            "name": "EB-RS2",
+            "description": "Réservoir de sève #2",
+            "id": "540036000e51353532343635",
+            "maxDelayMinutes": 5
+        },
+        {
+            "name": "EB-RS3",
+            "description": "Réservoir de sève #3",
+            "id": "42003d000f51353532343635",
+            "maxDelayMinutes": 5
+        },
+        {
+            "name": "EB-RS4",
+            "description": "Réservoir de sève #4",
+            "id": "4f003a000751353530373132",
+            "maxDelayMinutes": 5
+        },
+        {
+            "name": "EB-RS5",
+            "description": "Réservoir de sève #5 - pump house",
+            "id": "240045001447343338333633",
+            "maxDelayMinutes": 5
+        },
+        {
+            "name": "EB-RS6",
+            "description": "Réservoir de sève #6 - pump house",
+            "id": "2f0023000547343138333038",
+            "maxDelayMinutes": 5
+        },
+        {
+            "name": "EB-RF1",
+            "description": "Réservoir de filtrat #1",
+            "id": "370027000547343138333038",
+            "maxDelayMinutes": 5
+        },
+        {
+            "name": "EB-RF2",
+            "description": "Réservoir de filtrat #2",
+            "id": "440047001051363036373538",
+            "maxDelayMinutes": 5
+        },
+        {
+            "name": "EB-RC1",
+            "description": "Réservoir de concentré 1",
+            "id": "39002d001447343432313031",
+            "maxDelayMinutes": 5
+        },
+        {
+            "name": "EB-RC2",
+            "description": "Réservoir de concentré 2",
+            "id": "3a001d001547343433313338",
+            "maxDelayMinutes": 5
+        },
+        {
+            "name": "EB-RHC",
+            "description": "Réservoir d'huile a chauffage",
+            "id": "230031000247343337373739",
+            "maxDelayMinutes": 5
+        },
+        {
+            "name": "EB-PT1",
+            "description": "Pompe de transfert 1 - Pump House",
+            "id": "330024001347343339383037",
+            "maxDelayMinutes": 5
+        },
+        {
+            "name": "EB-PT2",
+            "description": "Pompe de transfert 2 - Pump House",
+            "id": "2b0031001047343432313031",
+            "maxDelayMinutes": 5
+        },
+        {
+            "name": "EB-VEcTk",
+            "description": "Valves VaEC et VaTk",
+            "id": "330030000347363339343638",
+            "maxDelayMinutes": 5
+        },
+        {
+            "name": "EB-Osm1",
+            "description": "Osmose",
+            "id": "2a0043001747393035313137",
+            "maxDelayMinutes": 525600
+        },
+        {
+            "name": "A1-A2",
+            "description": "Vacuum lignes A1 à A2",
+            "id": "A1-A2",
+            "eventName": "Vacuum/Lignes",
+            "maxDelayMinutes": 20
+        },
+        {
+            "name": "A3-A4",
+            "description": "Vacuum lignes A3, A4",
+            "id": "A3-A4",
+            "eventName": "Vacuum/Lignes",
+            "maxDelayMinutes": 20
+        },
+        {
+            "name": "A5-B1-B2",
+            "description": "Vacuum lignes A5, B1, B2",
+            "id": "A5-B1-B2",
+            "eventName": "Vacuum/Lignes",
+            "maxDelayMinutes": 20
+        },
+        {
+            "name": "C1-C2-C3",
+            "description": "Vacuum lignes C1 à C3",
+            "id": "C1-C2-C3",
+            "eventName": "Vacuum/Lignes",
+            "maxDelayMinutes": 20
+        },
+        {
+            "name": "C4-C5-C6",
+            "description": "Vacuum lignes C4 à C6",
+            "id": "C4-C5-C6",
+            "eventName": "Vacuum/Lignes",
+            "maxDelayMinutes": 20
+        },
+        {
+            "name": "C7-C8",
+            "description": "Vacuum lignes C7 à C8",
+            "id": "C7-C8",
+            "eventName": "Vacuum/Lignes",
+            "maxDelayMinutes": 20
+        },
+        {
+            "name": "D1A-D1B-D2A",
+            "description": "Vacuum lignes D1A, D1B, D2A",
+            "id": "D1A-D1B-D2A",
+            "eventName": "Vacuum/Lignes",
+            "maxDelayMinutes": 20
+        },
+        {
+            "name": "D2B",
+            "description": "Vacuum lignes D2B",
+            "id": "D2B",
+            "eventName": "Vacuum/Lignes",
+            "maxDelayMinutes": 20
+        },
+        {
+            "name": "E1-E2-E3",
+            "description": "Vacuum lignes E1 à E3",
+            "id": "E1-E2-E3",
+            "eventName": "Vacuum/Lignes",
+            "maxDelayMinutes": 20
+        },
+        {
+            "name": "E4-E5-E6",
+            "description": "Vacuum lignes E4 à E6",
+            "id": "E4-E5-E6",
+            "eventName": "Vacuum/Lignes",
+            "maxDelayMinutes": 20
+        },
+        {
+            "name": "E7-E8-E9",
+            "description": "Vacuum lignes E7 à E9",
+            "id": "E7-E8-E9",
+            "eventName": "Vacuum/Lignes",
+            "maxDelayMinutes": 20
+        },
+        {
+            "name": "E10-E11-E12",
+            "description": "Vacuum lignes E10 à E12",
+            "id": "E10-E11-E12",
+            "eventName": "Vacuum/Lignes",
+            "maxDelayMinutes": 20
+        },
+        {
+            "name": "F1-F2-F3",
+            "description": "Vacuum lignes F1 et F3",
+            "id": "F1-F2-F3",
+            "eventName": "Vacuum/Lignes",
+            "maxDelayMinutes": 20
+        },
+        {
+            "name": "F4-F5-F6",
+            "description": "Vacuum lignes F4 à F6",
+            "id": "F4-F5-F6",
+            "eventName": "Vacuum/Lignes",
+            "maxDelayMinutes": 20
+        },
+        {
+            "name": "F7-F8-F9",
+            "description": "Vacuum lignes F7 à F9",
+            "id": "F7-F8-F9",
+            "eventName": "Vacuum/Lignes",
+            "maxDelayMinutes": 20
+        },
+        {
+            "name": "F10-F11-F12",
+            "description": "Vacuum lignes F10 à F12",
+            "id": "F10-F11-F12",
+            "eventName": "Vacuum/Lignes",
+            "maxDelayMinutes": 20
+        },
+        {
+            "name": "F13-F14-F15",
+            "description": "Vacuum lignes F13 à F15",
+            "id": "F13-F14-F15",
+            "eventName": "Vacuum/Lignes",
+            "maxDelayMinutes": 20
+        },
+        {
+            "name": "H14-G1-G2",
+            "description": "Vacuum lignes G1, G2 et H14",
+            "id": "H14-G1-G2",
+            "eventName": "Vacuum/Lignes",
+            "maxDelayMinutes": 20
+        },
+        {
+            "name": "G3-G4-G5",
+            "description": "Vacuum lignes G3 à G5",
+            "id": "G3-G4-G5",
+            "eventName": "Vacuum/Lignes",
+            "maxDelayMinutes": 20
+        },
+        {
+            "name": "G6-G7-G8",
+            "description": "Vacuum lignes G6 à G8",
+            "id": "G6-G7-G8",
+            "eventName": "Vacuum/Lignes",
+            "maxDelayMinutes": 20
+        },
+        {
+            "name": "G9-G10",
+            "description": "Vacuum lignes G9 à G10",
+            "id": "G9-G10",
+            "eventName": "Vacuum/Lignes",
+            "maxDelayMinutes": 20
+        },
+        {
+            "name": "G11-G12",
+            "description": "Vacuum lignes G11 à G12",
+            "id": "G11-G12",
+            "eventName": "Vacuum/Lignes",
+            "maxDelayMinutes": 20
+        },
+        {
+            "name": "H2-H3-H4",
+            "description": "Vacuum lignes H2 à H4",
+            "id": "H2-H3-H4",
+            "eventName": "Vacuum/Lignes",
+            "maxDelayMinutes": 20
+        },
+        {
+            "name": "H5-H6-H7",
+            "description": "Vacuum lignes H5 à H7",
+            "id": "H5-H6-H7",
+            "eventName": "Vacuum/Lignes",
+            "maxDelayMinutes": 20
+        },
+        {
+            "name": "H8-H9-H10",
+            "description": "Vacuum lignes H8 à H10",
+            "id": "H8-H9-H10",
+            "eventName": "Vacuum/Lignes",
+            "maxDelayMinutes": 20
+        },
+        {
+            "name": "H11-H12-H13",
+            "description": "Vacuum lignes H11 à H13",
+            "id": "H11-H12-H13",
+            "eventName": "Vacuum/Lignes",
+            "maxDelayMinutes": 20
+        },
+        {
+            "retired": true,
+            "name": "",
+            "description": "",
+            "id": "240051000a51353335323535"
+        },
+        {
+            "retired": true,
+            "name": "",
+            "description": "",
+            "id": "2f0024000647343339373536"
+        },
+        {
+            "retired": true,
+            "name": "EB-Elec-Dev1",
+            "description": "",
+            "id": "36004f000251353337353037"
+        },
+        {
+            "retired": true,
+            "name": "",
+            "description": "",
+            "id": "42002a000847343339373536"
+        },
+        {
+            "retired": true,
+            "name": "",
+            "description": "",
+            "id": "1f0042000447343337373738"
+        },
+        {
+            "retired": true,
+            "name": "EB-RS1",
+            "description": "Réservoir de sève #1",
+            "id": "1f003f000747343337373738"
+        },
+        {
+            "retired": true,
+            "name": "EB-RS1",
+            "description": "Réservoir de sève #1",
+            "id": "21003a000c47363339343638"
+        },
+        {
+            "retired": true,
+            "name": "EB-RS1",
+            "description": "Réservoir de sève #1",
+            "id": "40003d001047343438323536"
+        },
+        {
+            "retired": true,
+            "name": "EB-RS1",
+            "description": "Réservoir de sève #1",
+            "id": "3b0024001047343438323536"
+        },
+        {
+            "retired": true,
+            "name": "EB-RS2",
+            "description": "Réservoir de sève #2",
+            "id": "240045001447343338333633"
+        },
+        {
+            "retired": true,
+            "name": "EB-RS2",
+            "description": "Réservoir de sève #2",
+            "id": "3b0024001047343438323536"
+        },
+        {
+            "retired": true,
+            "name": "EB-RS2",
+            "description": "Réservoir de sève #2",
+            "id": "410057000b51353335323535"
+        },
+        {
+            "retired": true,
+            "name": "EB-RS3",
+            "description": "Réservoir de sève #3",
+            "id": "33001a000547343233323032"
+        },
+        {
+            "retired": true,
+            "name": "EB-RS4",
+            "description": "Réservoir de sève #4",
+            "id": "3b0028000847343337373738"
+        },
+        {
+            "retired": true,
+            "name": "EB-RF2",
+            "description": "Réservoir de filtrat #2",
+            "id": "3a002e000347343337373739"
+        },
+        {
+            "retired": true,
+            "name": "EB-VEcTk",
+            "description": "Valves VaEC et VaTk",
+            "id": "4b001b000b51353335323535"
+        },
+        {
+            "retired": true,
+            "name": "EB-VEcTk",
+            "description": "Valves VaEC et VaTk",
+            "id": "400032000f47343438323536"
+        },
+        {
+            "retired": true,
+            "name": "EB-RS5",
+            "description": "Réservoir de sève #5 - pump house",
+            "id": "3a0025000847343337373738"
+        }
+    ],
+    "tanks": [
+        {
+            "code": "RS1",
+            "name": "Réservoir de sève #1",
+            "device": "EB-RS1",
+            "shape": "cylinder",
+            "orientation": "horizontal",
+            "length": 10718,
+            "diameter": 1651,
+            "sensorHeight": 1743,
+            "output": "VaS1",
+            "drain": "VaDS1",
+            "ssrRelay": "VaES1"
+        },
+        {
+            "code": "RS2",
+            "name": "Réservoir de sève #2",
+            "device": "EB-RS2",
+            "shape": "cylinder",
+            "orientation": "horizontal",
+            "length": 7010,
+            "diameter": 1842,
+            "sensorHeight": 1863,
+            "output": "VaS2",
+            "drain": "VaDS2",
+            "ssrRelay": "VaES2"
+        },
+        {
+            "code": "RS3",
+            "name": "Réservoir de sève #3",
+            "device": "EB-RS3",
+            "shape": "cylinder",
+            "orientation": "horizontal",
+            "length": 4128,
+            "diameter": 2438,
+            "sensorHeight": 2216,
+            "output": "VaS3",
+            "drain": "VaDS3",
+            "ssrRelay": "VaES3"
+        },
+        {
+            "code": "RS4",
+            "name": "Réservoir de sève #4",
+            "device": "EB-RS4",
+            "shape": "cylinder",
+            "orientation": "horizontal",
+            "length": 3353,
+            "diameter": 2438,
+            "sensorHeight": 1973,
+            "output": "VaS4",
+            "drain": "VaDS4",
+            "ssrRelay": "VaAPH1"
+        },
+        {
+            "code": "RS5",
+            "name": "Réservoir de sève pump house #1",
+            "device": "EB-RS5",
+            "shape": "u",
+            "length": 3657,
+            "diameter": 1219,
+            "totalHeight": 1067,
+            "sensorHeight": 1140,
+            "output": "VaS5",
+            "drain": "VaDS5",
+            "ssrRelay": "none"
+        },
+        {
+            "code": "RS6",
+            "name": "Réservoir de sève pump house #2",
+            "device": "EB-RS6",
+            "shape": "u",
+            "length": 3657,
+            "diameter": 1219,
+            "totalHeight": 1067,
+            "sensorHeight": 1150,
+            "output": "VaS6",
+            "drain": "VaDS6",
+            "ssrRelay": "none"
+        },
+        {
+            "code": "RF2",
+            "name": "Réservoir de filtrat #2",
+            "device": "EB-RF2",
+            "shape": "cylinder",
+            "orientation": "horizontal",
+            "length": 4267,
+            "diameter": 1842,
+            "sensorHeight": 1872,
+            "output": "VaF2",
+            "drain": "VaDF2",
+            "ssrRelay": "VaDPH1"
+        },
+        {
+            "code": "RF1",
+            "name": "Réservoir de filtrat #1",
+            "device": "EB-RF1",
+            "shape": "u",
+            "length": 4877,
+            "diameter": 1524,
+            "totalHeight": 1676,
+            "sensorHeight": 1700,
+            "output": "none",
+            "drain": "none",
+            "ssrRelay": "none"
+        },
+        {
+            "code": "RC1",
+            "name": "Réservoir de concentré #1",
+            "device": "EB-RC1",
+            "shape": "u",
+            "length": 3658,
+            "diameter": 1219,
+            "totalHeight": 914,
+            "sensorHeight": 986,
+            "output": "none",
+            "drain": "none",
+            "ssrRelay": "none"
+        },
+        {
+            "code": "RC2",
+            "name": "Réservoir de concentré #2",
+            "device": "EB-RC2",
+            "shape": "u",
+            "length": 3658,
+            "diameter": 1219,
+            "totalHeight": 914,
+            "sensorHeight": 968,
+            "output": "none",
+            "drain": "none",
+            "ssrRelay": "none"
+        },
+        {
+            "code": "RHC",
+            "name": "Réservoir huile a chauffage",
+            "device": "EB-RHC",
+            "shape": "cylinder",
+            "orientation": "horizontal",
+            "length": 3000,
+            "diameter": 1270,
+            "sensorHeight": 1270,
+            "output": "none",
+            "drain": "none",
+            "ssrRelay": "none"
+        }
+    ],
+    "valves": [
+        {
+            "code": "VaES1",
+            "device": "EB-RS1",
+            "identifier": 0
+        },
+        {
+            "code": "VaS1",
+            "device": "EB-RS1",
+            "identifier": 1
+        },
+        {
+            "code": "VaDS1",
+            "device": "EB-RS1",
+            "identifier": 2
+        },
+        {
+            "code": "VaES2",
+            "device": "EB-RS2",
+            "identifier": 0
+        },
+        {
+            "code": "VaS2",
+            "device": "EB-RS2",
+            "identifier": 1
+        },
+        {
+            "code": "VaDS2",
+            "device": "EB-RS2",
+            "identifier": 2
+        },
+        {
+            "code": "VaES3",
+            "device": "EB-RS3",
+            "identifier": 0
+        },
+        {
+            "code": "VaS3",
+            "device": "EB-RS3",
+            "identifier": 1
+        },
+        {
+            "code": "VaDS3",
+            "device": "EB-RS3",
+            "identifier": 2
+        },
+        {
+            "code": "VaAPH1",
+            "device": "EB-RS4",
+            "identifier": 0
+        },
+        {
+            "code": "VaS4",
+            "device": "EB-RS4",
+            "identifier": 1
+        },
+        {
+            "code": "VaDS4",
+            "device": "EB-RS4",
+            "identifier": 2
+        },
+        {
+            "code": "VaS5",
+            "device": "EB-RS5",
+            "identifier": 1
+        },
+        {
+            "code": "VaDS5",
+            "device": "EB-RS5",
+            "identifier": 2
+        },
+        {
+            "code": "VaS6",
+            "device": "EB-RS6",
+            "identifier": 1
+        },
+        {
+            "code": "VaDS6",
+            "device": "EB-RS6",
+            "identifier": 2
+        },
+        {
+            "code": "VaDPH1",
+            "device": "EB-RF2",
+            "identifier": 0
+        },
+        {
+            "code": "VaF2",
+            "device": "EB-RF2",
+            "identifier": 1
+        },
+        {
+            "code": "VaDF2",
+            "device": "EB-RF2",
+            "identifier": 2
+        },
+        {
+            "code": "VaEC",
+            "device": "EB-VEcTk",
+            "identifier": 1
+        },
+        {
+            "code": "VaTk",
+            "device": "EB-VEcTk",
+            "identifier": 2
+        }
+    ],
+    "vacuums": [
+        {
+            "code": "V1",
+            "label": "Rel1",
+            "device": "EB-P1",
+            "offset": 82,
+            "ref": "PV1"
+        },
+        {
+            "code": "EB-V1",
+            "label": "EB-V1",
+            "device": "EB-V1",
+            "offset": 58,
+            "ref": "PV2"
+        },
+        {
+            "code": "V2",
+            "label": "Rel2",
+            "device": "EB-P2",
+            "offset": 58,
+            "ref": "PV2"
+        },
+        {
+            "code": "EB-V2",
+            "label": "EB-V2",
+            "device": "EB-V2",
+            "offset": 58,
+            "ref": "PV2"
+        },
+        {
+            "code": "V3",
+            "label": "Rel3",
+            "device": "EB-P3",
+            "offset": 0,
+            "ref": "PV3"
+        },
+        {
+            "code": "EB-V3",
+            "label": "EB-V3",
+            "device": "EB-V3",
+            "offset": 58,
+            "ref": "PV2"
+        },
+        {
+            "code": "PV1",
+            "label": "Vide1",
+            "device": "POMPE 1",
+            "offset": 0,
+            "ref": "PV1"
+        },
+        {
+            "code": "PV2",
+            "label": "Vide2",
+            "device": "POMPE 2",
+            "offset": 0,
+            "ref": "PV2"
+        },
+        {
+            "code": "PV3",
+            "label": "Vide3 (ph)",
+            "device": "POMPE PUMP HOUSE",
+            "offset": 0,
+            "ref": "PV3"
+        },
+        {
+            "code": "A1",
+            "label": "Ligne A1",
+            "device": "A1-A2",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V3"
+        },
+        {
+            "code": "A2",
+            "label": "Ligne A2",
+            "device": "A1-A2",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V3"
+        },
+        {
+            "code": "A3",
+            "label": "Ligne A3",
+            "device": "A3-A4",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V3"
+        },
+        {
+            "code": "A4",
+            "label": "Ligne A4",
+            "device": "A3-A4",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V3"
+        },
+        {
+            "code": "A5",
+            "label": "Ligne A5",
+            "device": "A5-B1-B2",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V3"
+        },
+        {
+            "code": "B1",
+            "label": "Ligne B1",
+            "device": "A5-B1-B2",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V3"
+        },
+        {
+            "code": "B2",
+            "label": "Ligne B2",
+            "device": "A5-B1-B2",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V3"
+        },
+        {
+            "code": "C1",
+            "label": "Ligne C1",
+            "device": "C1-C2-C3",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V3"
+        },
+        {
+            "code": "C2",
+            "label": "Ligne C2",
+            "device": "C1-C2-C3",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V3"
+        },
+        {
+            "code": "C3",
+            "label": "Ligne C3",
+            "device": "C1-C2-C3",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V3"
+        },
+        {
+            "code": "C4",
+            "label": "Ligne C4",
+            "device": "C4-C5-C6",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V3"
+        },
+        {
+            "code": "C5",
+            "label": "Ligne C5",
+            "device": "C4-C5-C6",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V3"
+        },
+        {
+            "code": "C6",
+            "label": "Ligne C6",
+            "device": "C4-C5-C6",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V3"
+        },
+        {
+            "code": "C7",
+            "label": "Ligne C7",
+            "device": "C7-C8",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V3"
+        },
+        {
+            "code": "C8",
+            "label": "Ligne C8",
+            "device": "C7-C8",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V3"
+        },
+        {
+            "code": "D1A",
+            "label": "Ligne D1A",
+            "device": "D1A-D1B-D2A",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V3"
+        },
+        {
+            "code": "D1B",
+            "label": "Ligne D1B",
+            "device": "D1A-D1B-D2A",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V3"
+        },
+        {
+            "code": "D2A",
+            "label": "Ligne D2A",
+            "device": "D1A-D1B-D2A",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V3"
+        },
+        {
+            "code": "D2B",
+            "label": "Ligne D2B",
+            "device": "D2B",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V3"
+        },
+        {
+            "code": "E1",
+            "label": "Ligne E1",
+            "device": "E1-E2-E3",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V3"
+        },
+        {
+            "code": "E2",
+            "label": "Ligne E2",
+            "device": "E1-E2-E3",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V3"
+        },
+        {
+            "code": "E3",
+            "label": "Ligne E3",
+            "device": "E1-E2-E3",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V3"
+        },
+        {
+            "code": "E4",
+            "label": "Ligne E4",
+            "device": "E4-E5-E6",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V3"
+        },
+        {
+            "code": "E5",
+            "label": "Ligne E5",
+            "device": "E4-E5-E6",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V3"
+        },
+        {
+            "code": "E6",
+            "label": "Ligne E6",
+            "device": "E4-E5-E6",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V3"
+        },
+        {
+            "code": "E7",
+            "label": "Ligne E7",
+            "device": "E7-E8-E9",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V3"
+        },
+        {
+            "code": "E8",
+            "label": "Ligne E8",
+            "device": "E7-E8-E9",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V3"
+        },
+        {
+            "code": "E9",
+            "label": "Ligne E9",
+            "device": "E7-E8-E9",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V3"
+        },
+        {
+            "code": "E10",
+            "label": "Ligne E10",
+            "device": "E10-E11-E12",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V3"
+        },
+        {
+            "code": "E11",
+            "label": "Ligne E11",
+            "device": "E10-E11-E12",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V3"
+        },
+        {
+            "code": "E12",
+            "label": "Ligne E12",
+            "device": "E10-E11-E12",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V3"
+        },
+        {
+            "code": "F1",
+            "label": "Ligne F1",
+            "device": "F1-F2-F3",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V2"
+        },
+        {
+            "code": "F2",
+            "label": "Ligne F2",
+            "device": "F1-F2-F3",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V2"
+        },
+        {
+            "code": "F3",
+            "label": "Ligne F3",
+            "device": "F1-F2-F3",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V2"
+        },
+        {
+            "code": "F4",
+            "label": "Ligne F4",
+            "device": "F4-F5-F6",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V2"
+        },
+        {
+            "code": "F5",
+            "label": "Ligne F5",
+            "device": "F4-F5-F6",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V2"
+        },
+        {
+            "code": "F6",
+            "label": "Ligne F6",
+            "device": "F4-F5-F6",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V2"
+        },
+        {
+            "code": "F7",
+            "label": "Ligne F7",
+            "device": "F7-F8-F9",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V2"
+        },
+        {
+            "code": "F8",
+            "label": "Ligne F8",
+            "device": "F7-F8-F9",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V2"
+        },
+        {
+            "code": "F9",
+            "label": "Ligne F9",
+            "device": "F7-F8-F9",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V2"
+        },
+        {
+            "code": "F10",
+            "label": "Ligne F10",
+            "device": "F10-F11-F12",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V2"
+        },
+        {
+            "code": "F11",
+            "label": "Ligne F11",
+            "device": "F10-F11-F12",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V2"
+        },
+        {
+            "code": "F12",
+            "label": "Ligne F12",
+            "device": "F10-F11-F12",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V2"
+        },
+        {
+            "code": "F13",
+            "label": "Ligne F13",
+            "device": "F13-F14-F15",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V2"
+        },
+        {
+            "code": "F14",
+            "label": "Ligne F14",
+            "device": "F13-F14-F15",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V2"
+        },
+        {
+            "code": "F15",
+            "label": "Ligne F15",
+            "device": "F13-F14-F15",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V2"
+        },
+        {
+            "code": "G1",
+            "label": "Ligne G1",
+            "device": "H14-G1-G2",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V1"
+        },
+        {
+            "code": "G2",
+            "label": "Ligne G2",
+            "device": "H14-G1-G2",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V1"
+        },
+        {
+            "code": "G3",
+            "label": "Ligne G3",
+            "device": "G3-G4-G5",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V1"
+        },
+        {
+            "code": "G4",
+            "label": "Ligne G4",
+            "device": "G3-G4-G5",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V1"
+        },
+        {
+            "code": "G5",
+            "label": "Ligne G5",
+            "device": "G3-G4-G5",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V1"
+        },
+        {
+            "code": "G6",
+            "label": "Ligne G6",
+            "device": "G6-G7-G8",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V1"
+        },
+        {
+            "code": "G7",
+            "label": "Ligne G7",
+            "device": "G6-G7-G8",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V1"
+        },
+        {
+            "code": "G8",
+            "label": "Ligne G8",
+            "device": "G6-G7-G8",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V1"
+        },
+        {
+            "code": "G9",
+            "label": "Ligne G9",
+            "device": "G9-G10",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V1"
+        },
+        {
+            "code": "G10",
+            "label": "Ligne G10",
+            "device": "G9-G10",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V1"
+        },
+        {
+            "code": "G11",
+            "label": "Ligne G11",
+            "device": "G11-G12",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V1"
+        },
+        {
+            "code": "G12",
+            "label": "Ligne G12",
+            "device": "G11-G12",
+            "inputName": "vd",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V1"
+        },
+        {
+            "code": "H2",
+            "label": "Ligne H2",
+            "device": "H2-H3-H4",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V1"
+        },
+        {
+            "code": "H3",
+            "label": "Ligne H3",
+            "device": "H2-H3-H4",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V1"
+        },
+        {
+            "code": "H4",
+            "label": "Ligne H4",
+            "device": "H2-H3-H4",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V1"
+        },
+        {
+            "code": "H5",
+            "label": "Ligne H5",
+            "device": "H5-H6-H7",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V1"
+        },
+        {
+            "code": "H6",
+            "label": "Ligne H6",
+            "device": "H5-H6-H7",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V1"
+        },
+        {
+            "code": "H7",
+            "label": "Ligne H7",
+            "device": "H5-H6-H7",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V1"
+        },
+        {
+            "code": "H8",
+            "label": "Ligne H8",
+            "device": "H8-H9-H10",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V1"
+        },
+        {
+            "code": "H9",
+            "label": "Ligne H9",
+            "device": "H8-H9-H10",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V1"
+        },
+        {
+            "code": "H10",
+            "label": "Ligne H10",
+            "device": "H8-H9-H10",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V1"
+        },
+        {
+            "code": "H11",
+            "label": "Ligne H11",
+            "device": "H11-H12-H13",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V1"
+        },
+        {
+            "code": "H12",
+            "label": "Ligne H12",
+            "device": "H11-H12-H13",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V1"
+        },
+        {
+            "code": "H13",
+            "label": "Ligne H13",
+            "device": "H11-H12-H13",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V1"
+        },
+        {
+            "code": "H14",
+            "label": "Ligne H14",
+            "device": "H14-G1-G2",
+            "rawValue": 0,
+            "offset": 0,
+            "ref": "V1"
+        }
+    ],
+    "pumps": [
+        {
+            "code": "P1",
+            "device": "EB-P1",
+            "capacity_gph": 2411,
+            "duty": 0,
+            "volume": 0,
+            "Volume_Relacheur": 17.5
+        },
+        {
+            "code": "P2",
+            "device": "EB-P2",
+            "capacity_gph": 2920,
+            "duty": 0,
+            "volume": 0,
+            "Volume_Relacheur": 15
+        },
+        {
+            "code": "P3",
+            "device": "EB-P3",
+            "capacity_gph": 2620,
+            "duty": 0,
+            "volume": 0,
+            "Volume_Relacheur": 16.46
+        },
+        {
+            "code": "PT1",
+            "device": "EB-PT1",
+            "capacity_gph": 0
+        },
+        {
+            "code": "PT2",
+            "device": "EB-PT2",
+            "capacity_gph": 0
+        },
+        {
+            "code": "PV1",
+            "device": "POMPE 1",
+            "capacity_gph": 0
+        },
+        {
+            "code": "PV2",
+            "device": "POMPE 2",
+            "capacity_gph": 0
+        },
+        {
+            "code": "PV3 (ph)",
+            "device": "POMPE PUMP HOUSE",
+            "capacity_gph": 0
+        },
+        {
+            "code": "EB-V1",
+            "device": "EB-V1",
+            "capacity_gph": 0
+        },
+        {
+            "code": "EB-V2",
+            "device": "EB-V2",
+            "capacity_gph": 0
+        },
+        {
+            "code": "EB-V3",
+            "device": "EB-V3",
+            "capacity_gph": 0
+        }
+    ],
+    "osmose": [
+        {
+            "code": "Osm1",
+            "device": "EB-Osm1"
+        }
+    ]
+}

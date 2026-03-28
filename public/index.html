@@ -1,171 +1,183 @@
-<!DOCTYPE HTML>
-<html>
+<!DOCTYPE html>
+<html lang="fr">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta name="description" content="Système d'Acquisition des Données - Erabli-DAS - Érablière Brunelle" />
+        <title>Erabli-DAS - Érablière Brunelle</title>
+        <link rel="icon" type="image/x-icon" href="/cabane2021/favicon.ico" />
+        <link rel="stylesheet" href="/lib/w3.css" />
+        <style>
+            body {
+                margin: 0;
+                padding: 0;
+            }
+            .header {
+                background-color: rgb(12, 1, 82);
+                color: white;
+                padding: 1rem;
+                position: relative;
+            }
+            .header-title {
+                font-size: 2vw;
+                text-align: center;
+                margin: 0;
+            }
+            .nav-menu {
+                position: absolute;
+                top: 1rem;
+                left: 1rem;
+            }
+            .nav-menu-label {
+                color: white;
+                cursor: pointer;
+                padding: 0.5rem 1rem;
+                background-color: rgba(255, 255, 255, 0.1);
+                border-radius: 4px;
+                font-size: 0.9rem;
+            }
+            .nav-menu-items {
+                display: none;
+                position: absolute;
+                top: 100%;
+                left: 0;
+                flex-direction: column;
+                gap: 0.25rem;
+                margin-top: 0.25rem;
+                min-width: 120px;
+            }
+            .nav-menu:hover .nav-menu-items {
+                display: flex;
+            }
+            .nav-menu:hover .nav-menu-label {
+                background-color: rgba(255, 255, 255, 0.2);
+            }
+            .nav-menu a {
+                color: white;
+                text-decoration: none;
+                padding: 0.5rem 1rem;
+                background-color: rgba(12, 1, 82, 0.95);
+                border-radius: 4px;
+                font-size: 0.9rem;
+                transition: background-color 0.3s;
+            }
+            .nav-menu a:hover {
+                background-color: rgba(30, 20, 120, 1);
+            }
+            .nav-menu a.active {
+                background-color: rgba(50, 40, 140, 1);
+                font-weight: bold;
+            }
+            .dashboard-container {
+                width: 100%;
+                display: flex;
+                gap: 0.25%;
+                padding: 1rem;
+                box-sizing: border-box;
+            }
+            .dashboard-item {
+                flex: 1;
+                text-align: center;
+            }
+            .dashboard-item a {
+                display: block;
+                text-decoration: none;
+            }
+            .dashboard-item img {
+                max-width: 100%;
+                height: auto;
+                display: block;
+            }
+            .dashboard-item p {
+                font-size: 1.5vw;
+                text-align: center;
+                margin: 0.5rem 0 0 0;
+                color: #000;
+            }
+            @media (max-width: 768px) {
+                .dashboard-container {
+                    flex-direction: column;
+                }
+                .header {
+                    padding: 0.5rem;
+                }
+                .header-title {
+                    font-size: 4vw;
+                    margin-top: 2.5rem;
+                }
+                .nav-menu {
+                    position: static;
+                    margin-bottom: 0.5rem;
+                }
+                .nav-menu-items {
+                    position: static;
+                    min-width: auto;
+                }
+                .nav-menu a {
+                    font-size: 0.8rem;
+                    padding: 0.4rem 0.8rem;
+                }
+                .dashboard-item p {
+                    font-size: 3vw;
+                }
+            }
+        </style>
+    </head>
 
-<head>
-  <meta charset="UTF-8">
-  <script src="http://ajax.googleapis.com/ajax/libs/jquery/1.3.2/jquery.min.js" type="text/javascript" charset="utf-8"></script>
-  <script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
-  <title>ErabliDash</title>
-  <script language="javascript" type="text/javascript">
-    function wsUri(path) {
-      var l = window.location;
-      return ((l.protocol === "https:") ? "wss://" : "ws://") + l.hostname + (((l.port != 80) && (l.port != 443)) ? ":" + l.port : "") + l.pathname + path;
-    }
-    var jsonElement;
-    var activityElement;
-    var websocket;
-    var chart;
-    var chartData;
+    <body>
+        <header class="header w3-container">
+            <nav class="nav-menu">
+                <span class="nav-menu-label">Menu</span>
+                <div class="nav-menu-items">
+                    <a href="/" class="active">Accueil</a>
+                    <a href="/numeric.html">Tableaux</a>
+                    <a href="/cabane2021">Schéma</a>
+                    <a href="/cabaneMapNew">Carte Vide</a>
+                    <a href="/data.json">Data JSON</a>
+                </div>
+            </nav>
+            <h1 class="header-title">
+                Erabli-DAS - Érablière Brunelle
+            </h1>
+        </header>
 
-    var tankDefs = [{
-      // Note: Capacity in Liters
-      code: "RS1",
-      capacity: 1,
-    }, {
-      code: "RS2",
-      capacity: 1
-    }, {
-      code: "RS3",
-      capacity: 1
-    }, {
-      code: "RS4",
-      capacity: 1
-    }, {
-      code: "RS5",
-      capacity: 1
-    }, {
-      code: "RS6",
-      capacity: 1
-    }, {
-      code: "RF1",
-      capacity: 1
-    }, {
-      code: "RF2",
-      capacity: 1
-    }, {
-      code: "RC1",
-      capacity: 1
-    }, {
-      code: "RC2",
-      capacity: 1
-    }, {
-      code: "RHC",
-      capacity: 1
-    }];
-
-    function liters2gallons(liters) {
-      return Math.ceil(liters / 4.54609188);
-    }
-
-    function onLoad() {
-      jsonElement = document.getElementById("json");
-      activityElement = document.getElementById("activity");
-
-      google.charts.load('current', {
-        'packages': ['gauge']
-      });
-      google.charts.setOnLoadCallback(onChartLoad);
-      console.log('Waiting for Google Charts to load.');
-    }
-
-    function setOptionsCapacity(options, capacity) {
-      options.redFrom = capacity * 0.9;
-      options.redTo = capacity;
-      options.yellowFrom = capacity * 0.75;
-      options.yellowTo = capacity * 0.9;
-      options.max = capacity;
-    }
-
-    function onChartLoad() {
-      console.log('Google Charts loaded. Drawing gauge.');
-      var chart_div = document.getElementById('chart_div');
-      tankDefs.forEach(function(tank) {
-        var gaugeDiv = document.createElement("div");
-        gaugeDiv.setAttribute('id', 'tank_' + tank.code + '_gauge');
-        gaugeDiv.setAttribute('class', 'tankgauge');
-        chart_div.appendChild(gaugeDiv);
-        tank.chartData = google.visualization.arrayToDataTable([
-          ['Label', 'Value'],
-          [tank.code, 0]
-        ]);
-        tank.chart = new google.visualization.Gauge(gaugeDiv);
-        tank.options = {
-          width: 200,
-          height: 200
-        };
-        setOptionsCapacity(tank.options, liters2gallons(tank.capacity));
-        tank.chart.draw(tank.chartData, tank.options);
-      });
-      console.log('Drawing done. Opening socket.');
-      openSocket();
-    }
-
-    function openSocket() {
-      websocket = new WebSocket(wsUri(""), "dashboard-stream");
-      websocket.onopen = function(evt) {
-        console.log('Socket opened.');
-      };
-      websocket.onclose = function(evt) {
-        console.log('Socket closed.');
-        setTimeout(function() {
-          openSocket();
-        }, 5000);
-      };
-      websocket.onmessage = function(msg) {
-        // console.log("Received message: " + msg.data);
-        showActivity();
-        var data = JSON.parse(msg.data);
-        jsonElement.innerHTML = '<pre>' + JSON.stringify(data, null, 4) + '</pre>';
-        tankDefs.forEach(function(tankDef, index) {
-          var tank = data.tanks.filter(function(tankData) {
-            return tankData.code == tankDef.code;
-          }).shift();
-          console.log("Tank %s at %d: %s", tankDef.code, index, tank.fill);
-          setOptionsCapacity(tankDef.options, liters2gallons(tank.capacity));
-          var value = (tank.fill == null ? 0 : liters2gallons(tank.fill));
-          tankDef.chartData.setValue(0, 1, value);
-          tankDef.chart.draw(tankDef.chartData, tankDef.options);
-        });
-      };
-      websocket.onerror = function(evt) {
-        console.console.error('Error:' + evt);
-      };
-    }
-
-    function showActivity() {
-      activityElement.setAttribute('class', 'active');
-      setTimeout(function() {
-        activityElement.setAttribute('class', 'inactive');
-      }, 5000);
-    }
-
-    window.addEventListener("load", onLoad, false);
-  </script>
-  <style>
-    .tankgauge {}
-
-    #activity {
-      display: inline;
-    }
-
-    .active {
-      background-color: green;
-    }
-
-    .inactive {
-      background-color: lightgray;
-    }
-  </style>
-</head>
-
-<body>
-  <h1>ErabliDash</h1> See <a href="/data.json">data.json</a> for the raw data,
-    or go to the <a href="/numeric.html">numeric view</a>
-    or <a href="/tableauDeBord.html">tableau de bord view</a>
-    or <a href="/cabane">graphic view</a>.
-  <h2><div id="activity" class="inactive">&nbsp;&nbsp;&nbsp;</div> Tank Levels</h2>
-  <div id="chart_div" style="width: 400px; height: 120px;"></div>
-  <div id="json" style="display: none" />
-</body>
-
+        <main class="w3-light-grey dashboard-container">
+            <div class="dashboard-item">
+                <a href="/numeric.html" aria-label="Accéder aux tables numériques">
+                    <img
+                        src="/images/numericNew.png"
+                        alt="Tables numériques - Affichage des données en temps réel"
+                    />
+                </a>
+                <p><b>Table<br />numériques V2.0</b></p>
+            </div>
+            <div class="dashboard-item">
+                <a href="/cabane2021" aria-label="Voir le schéma de fonctionnement">
+                    <img
+                        src="/images/Graphique2021.png"
+                        alt="Schéma de fonctionnement du système"
+                    />
+                </a>
+                <p><b>Schéma<br />de fonctionnement</b></p>
+            </div>
+            <div class="dashboard-item">
+                <a href="/cabaneMap2026" aria-label="Consulter la carte du vide">
+                    <img
+                        src="/images/Vacuum Map.png"
+                        alt="Carte du système de vide"
+                    />
+                </a>
+                <p><b>Carte<br />du vide</b></p>
+            </div>
+            <div class="dashboard-item">
+                <a href="http://boilerhouse.ddns.net:3000/" aria-label="Ouvrir le dashboard Grafana" target="_blank" rel="noopener noreferrer">
+                    <img
+                        src="/images/Grafana.png"
+                        alt="Dashboard Grafana - Visualisation avancée"
+                    />
+                </a>
+                <p><b>Dashboard<br />Grafana</b></p>
+            </div>
+        </main>
+    </body>
 </html>
